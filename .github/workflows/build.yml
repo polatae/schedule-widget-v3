@@ -22,12 +22,9 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Print Current Keystore Base64
+      - name: Restore Persistent Keystore
         run: |
-          echo "=== COPY BASE64 BELOW ==="
-          base64 -w 0 app/persistent-debug.jks
-          echo ""
-          echo "=== END BASE64 ==="
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > app/persistent-debug.jks
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
