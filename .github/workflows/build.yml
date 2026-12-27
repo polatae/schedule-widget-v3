@@ -19,24 +19,6 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Generate Persistent Keystore
-        run: |
-          keytool -genkeypair -v \
-            -keystore app/persistent-debug.jks \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -alias polatae_key \
-            -storepass polatae_schedule_password \
-            -keypass polatae_schedule_password \
-            -dname "CN=polaTAE, OU=Dev, O=ScheduleWidget, L=Bangkok, S=Bangkok, C=TH"
-
-      - name: Upload Keystore Backup
-        uses: actions/upload-artifact@v4
-        with:
-          name: my-permanent-keystore
-          path: app/persistent-debug.jks
-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
@@ -48,5 +30,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: schedule-widget-v4.0
+          name: schedule-widget-v4.1
           path: app/build/outputs/apk/debug/*.apk
