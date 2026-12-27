@@ -4,7 +4,7 @@
     <application
         android:allowBackup="true"
         android:label="ตารางเรียน 2/2569"
-        android:theme="@android:style/Theme.DeviceDefault.DayNight.NoActionBar">
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
         <!-- หน้าตั้งค่าธีมสีของแอป -->
         <activity
