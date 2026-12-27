@@ -73,6 +73,14 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
             }
         }
 
+        fun buildTextProgressBar(percent: Int): String {
+            val clamped = percent.coerceIn(0, 100)
+            val totalBlocks = 12
+            val filled = (clamped * totalBlocks) / 100
+            val bar = "▰".repeat(filled) + "▱".repeat(totalBlocks - filled)
+            return "$bar  $clamped%"
+        }
+
         fun findNextSchoolDay(dayOfWeek: Int): Pair<Int, List<ClassItem>>? {
             for (i in 1..7) {
                 val checkDay = ((dayOfWeek - 1 + i) % 7) + 1
@@ -125,7 +133,6 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
             val nextIndex = todayClasses.indexOfFirst { currentMins < it.startMinutes() }
 
             if (isCompact) {
-                // Compact 4x1 Widget
                 views.setTextColor(R.id.tv_subject_title, theme.titleColor)
                 views.setTextColor(R.id.tv_room_info, theme.subTextColor)
                 views.setTextColor(R.id.tv_status_badge, theme.mutedTextColor)
@@ -163,13 +170,11 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                     views.setTextColor(R.id.tv_countdown_text, theme.mutedTextColor)
                 }
             } else {
-                // 4x2 Smart Adaptive 3-in-1 Widget
                 views.setTextColor(R.id.tv_day_label, theme.mutedTextColor)
                 views.setTextColor(R.id.tv_time_range, theme.mutedTextColor)
                 views.setInt(R.id.tv_status_badge, "setBackgroundResource", theme.badgeBgRes)
                 views.setTextColor(R.id.tv_status_badge, theme.badgeTextColor)
 
-                // Update 4 Corners Header & Footer
                 if (activeIndex != -1) {
                     val cls = todayClasses[activeIndex]
                     val minsLeft = cls.endMinutes() - currentMins
@@ -198,11 +203,9 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                     views.setTextColor(R.id.tv_countdown_text, theme.mutedTextColor)
                 }
 
-                // Choose Adaptive Center Layout based on today's class count
                 val isFinishedForToday = (activeIndex == -1 && nextIndex == -1)
 
                 if (todayClasses.size >= 3 && !isFinishedForToday) {
-                    // MODE C: 3 Classes (Tuesday) -> Agenda List
                     views.setViewVisibility(R.id.layout_mode_single, View.GONE)
                     views.setViewVisibility(R.id.layout_mode_split, View.GONE)
                     views.setViewVisibility(R.id.layout_mode_agenda, View.VISIBLE)
@@ -239,7 +242,6 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                         }
                     }
                 } else if (todayClasses.size == 2 && !isFinishedForToday) {
-                    // MODE B: 2 Classes (Wednesday) -> Split Left-Right
                     views.setViewVisibility(R.id.layout_mode_single, View.GONE)
                     views.setViewVisibility(R.id.layout_mode_split, View.VISIBLE)
                     views.setViewVisibility(R.id.layout_mode_agenda, View.GONE)
@@ -274,15 +276,16 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                     views.setTextColor(R.id.tv_split_right_title, theme.subTextColor)
                     views.setTextColor(R.id.tv_split_right_sub, theme.mutedTextColor)
                 } else {
-                    // MODE A: 1 Class (Mon/Thu) or Holiday -> Left Subject + Right Hero Room + Progress Bar
                     views.setViewVisibility(R.id.layout_mode_single, View.VISIBLE)
                     views.setViewVisibility(R.id.layout_mode_split, View.GONE)
                     views.setViewVisibility(R.id.layout_mode_agenda, View.GONE)
 
+                    views.setInt(R.id.hero_room_box, "setBackgroundResource", theme.badgeBgRes)
                     views.setTextColor(R.id.tv_subject_title, theme.titleColor)
                     views.setTextColor(R.id.tv_room_info, theme.subTextColor)
                     views.setTextColor(R.id.tv_hero_room_label, theme.mutedTextColor)
                     views.setTextColor(R.id.tv_hero_room_code, theme.accentColor)
+                    views.setTextColor(R.id.tv_progress_bar_text, theme.accentColor)
 
                     val targetIdx = if (activeIndex != -1) activeIndex else nextIndex
                     if (targetIdx != -1) {
@@ -292,16 +295,20 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.tv_hero_room_label, "ห้องเรียน")
                         views.setTextViewText(R.id.tv_hero_room_code, cls.room)
 
-                        val progress = if (activeIndex != -1) {
+                        if (activeIndex != -1) {
                             val total = (cls.endMinutes() - cls.startMinutes()).coerceAtLeast(1)
                             val elapsed = (currentMins - cls.startMinutes()).coerceIn(0, total)
-                            (elapsed * 100) / total
+                            val pct = (elapsed * 100) / total
+                            views.setTextViewText(R.id.tv_progress_bar_text, buildTextProgressBar(pct))
                         } else {
-                            // Countdown progress within 3 hours before class
-                            val minsUntil = (cls.startMinutes() - currentMins).coerceIn(0, 180)
-                            ((180 - minsUntil) * 100) / 180
+                            val minsUntil = cls.startMinutes() - currentMins
+                            if (minsUntil <= 180) {
+                                val pct = ((180 - minsUntil) * 100) / 180
+                                views.setTextViewText(R.id.tv_progress_bar_text, "เตรียมเข้าเรียน  ${buildTextProgressBar(pct)}")
+                            } else {
+                                views.setTextViewText(R.id.tv_progress_bar_text, "ตารางเรียนรอบเช้า-บ่าย • 1 คาบ")
+                            }
                         }
-                        views.setProgressBar(R.id.pb_class_progress, 100, progress, false)
                     } else {
                         val nextDayPair = findNextSchoolDay(dayOfWeek)
                         if (nextDayPair != null) {
@@ -313,7 +320,8 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                             views.setTextViewText(R.id.tv_room_info, "เริ่มเรียน ${firstCls.startStr()}")
                             views.setTextViewText(R.id.tv_hero_room_label, if (daysAhead == 1) "พรุ่งนี้" else "ห้องเรียน")
                             views.setTextViewText(R.id.tv_hero_room_code, firstCls.room)
-                            views.setProgressBar(R.id.pb_class_progress, 100, 0, false)
+                            views.setTextViewText(R.id.tv_progress_bar_text, "พักผ่อนตามอัธยาศัย")
+                            views.setTextColor(R.id.tv_progress_bar_text, theme.mutedTextColor)
                         }
                     }
                 }
