@@ -25,7 +25,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="คาบต่อไป"
-            android:textColor="#98989F"
+            android:textColor="#AEAEB2"
             android:textSize="10sp"
             android:textStyle="bold" />
 
@@ -34,7 +34,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="อีก 10 ชม. 45 น."
+            android:text="อีก 10 ชม. 39 น."
             android:textColor="#F5D08A"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -68,7 +68,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="SKB502 • 11:30 - 13:20 น."
-            android:textColor="#AEAEB2"
+            android:textColor="#C7C7CC"
             android:textSize="12sp" />
     </LinearLayout>
 

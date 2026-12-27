@@ -144,14 +144,14 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                     }
 
                     views.setTextViewText(R.id.tv_status_badge, badgeText)
-                    views.setTextColor(R.id.tv_status_badge, Color.parseColor("#E5E5EA"))
+                    views.setTextColor(R.id.tv_status_badge, Color.parseColor("#F2F2F7"))
                     views.setTextViewText(R.id.tv_subject_title, "${cls.code} ${cls.name}")
                     views.setTextColor(R.id.tv_countdown_text, Color.parseColor("#F5D08A"))
                 } else {
                     // 3. หมดคาบเรียนแล้ว หรือ วันหยุด
                     val badgeText = if (todayClasses.isNotEmpty()) "หมดคาบแล้ว" else "วันหยุด"
                     views.setTextViewText(R.id.tv_status_badge, badgeText)
-                    views.setTextColor(R.id.tv_status_badge, Color.parseColor("#98989F"))
+                    views.setTextColor(R.id.tv_status_badge, Color.parseColor("#C7C7CC"))
 
                     var foundDay: Int? = null
                     var daysAhead = 1
@@ -180,7 +180,7 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                     }
 
                     views.setTextViewText(R.id.tv_countdown_text, if (isCompact) "พักผ่อน" else "ไม่มีเรียนแล้ว")
-                    views.setTextColor(R.id.tv_countdown_text, Color.parseColor("#98989F"))
+                    views.setTextColor(R.id.tv_countdown_text, Color.parseColor("#C7C7CC"))
                 }
             }
 
