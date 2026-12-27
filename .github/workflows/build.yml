@@ -42,5 +42,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: schedule-widget-v3.2
+          name: schedule-widget-v4.0
           path: app/build/outputs/apk/debug/*.apk
