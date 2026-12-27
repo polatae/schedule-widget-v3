@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
 
@@ -22,7 +23,9 @@ data class ClassItem(
     fun startMinutes(): Int = startHour * 60 + startMin
     fun endMinutes(): Int = endHour * 60 + endMin
     fun timeRangeStr(): String = String.format("%02d:%02d - %02d:%02d น.", startHour, startMin, endHour, endMin)
+    fun shortRangeStr(): String = String.format("%02d:%02d-%02d:%02d", startHour, startMin, endHour, endMin)
     fun startStr(): String = String.format("%02d:%02d น.", startHour, startMin)
+    fun shortStartStr(): String = String.format("%02d:%02d", startHour, startMin)
 }
 
 open class ScheduleWidgetProvider : AppWidgetProvider() {
@@ -70,6 +73,17 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
             }
         }
 
+        fun findNextSchoolDay(dayOfWeek: Int): Pair<Int, List<ClassItem>>? {
+            for (i in 1..7) {
+                val checkDay = ((dayOfWeek - 1 + i) % 7) + 1
+                val list = scheduleMap[checkDay]
+                if (!list.isNullOrEmpty()) {
+                    return Pair(i, list)
+                }
+            }
+            return null
+        }
+
         fun updateAllWidgets(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val largeIds = manager.getAppWidgetIds(ComponentName(context, ScheduleWidgetProvider::class.java))
@@ -97,17 +111,6 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
             val todayClasses = scheduleMap[dayOfWeek] ?: emptyList()
 
             views.setInt(R.id.widget_root, "setBackgroundColor", theme.bgColor)
-            views.setTextColor(R.id.tv_subject_title, theme.titleColor)
-            views.setTextColor(R.id.tv_room_info, theme.subTextColor)
-
-            if (!isCompact) {
-                views.setTextColor(R.id.tv_day_label, theme.mutedTextColor)
-                views.setTextColor(R.id.tv_time_range, theme.mutedTextColor)
-                views.setInt(R.id.tv_status_badge, "setBackgroundResource", theme.badgeBgRes)
-                views.setTextColor(R.id.tv_status_badge, theme.badgeTextColor)
-            } else {
-                views.setTextColor(R.id.tv_status_badge, theme.mutedTextColor)
-            }
 
             val openAppIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -119,76 +122,200 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_root, clickPending)
 
             val activeIndex = todayClasses.indexOfFirst { currentMins >= it.startMinutes() && currentMins < it.endMinutes() }
-            if (activeIndex != -1) {
-                val cls = todayClasses[activeIndex]
-                val minsLeft = cls.endMinutes() - currentMins
+            val nextIndex = todayClasses.indexOfFirst { currentMins < it.startMinutes() }
 
-                if (!isCompact) {
-                    views.setTextViewText(R.id.tv_day_label, "${thaiDays[dayOfWeek]} • คาบที่ ${activeIndex + 1}/${todayClasses.size}")
-                    views.setTextViewText(R.id.tv_time_range, "ภาค 2/2569")
-                    views.setTextViewText(R.id.tv_room_info, "ห้อง ${cls.room}  |  ${cls.timeRangeStr()}")
-                    views.setTextViewText(R.id.tv_countdown_text, "${formatDuration(minsLeft, false)} หมดเวลา")
-                } else {
+            if (isCompact) {
+                // Compact 4x1 Widget
+                views.setTextColor(R.id.tv_subject_title, theme.titleColor)
+                views.setTextColor(R.id.tv_room_info, theme.subTextColor)
+                views.setTextColor(R.id.tv_status_badge, theme.mutedTextColor)
+
+                if (activeIndex != -1) {
+                    val cls = todayClasses[activeIndex]
+                    val minsLeft = cls.endMinutes() - currentMins
+                    views.setTextViewText(R.id.tv_status_badge, "กำลังเรียน")
+                    views.setTextColor(R.id.tv_status_badge, theme.accentColor)
+                    views.setTextViewText(R.id.tv_subject_title, "${cls.code} ${cls.name}")
                     views.setTextViewText(R.id.tv_room_info, "${cls.room} • ${cls.timeRangeStr()}")
                     views.setTextViewText(R.id.tv_countdown_text, formatDuration(minsLeft, true))
-                }
-
-                views.setTextViewText(R.id.tv_status_badge, "กำลังเรียน")
-                views.setTextColor(R.id.tv_status_badge, theme.accentColor)
-                views.setTextViewText(R.id.tv_subject_title, "${cls.code} ${cls.name}")
-                views.setTextColor(R.id.tv_countdown_text, theme.accentColor)
-            } else {
-                val nextIndex = todayClasses.indexOfFirst { currentMins < it.startMinutes() }
-                if (nextIndex != -1) {
+                    views.setTextColor(R.id.tv_countdown_text, theme.accentColor)
+                } else if (nextIndex != -1) {
                     val cls = todayClasses[nextIndex]
                     val minsUntil = cls.startMinutes() - currentMins
-                    val badgeText = if (nextIndex > 0) "พักเปลี่ยนคาบ" else "คาบต่อไป"
-
-                    if (!isCompact) {
-                        views.setTextViewText(R.id.tv_day_label, "${thaiDays[dayOfWeek]} • ${todayClasses.size} คาบ")
-                        views.setTextViewText(R.id.tv_time_range, "ภาค 2/2569")
-                        views.setTextViewText(R.id.tv_room_info, "ห้อง ${cls.room}  |  ${cls.timeRangeStr()}")
-                        views.setTextViewText(R.id.tv_countdown_text, "${formatDuration(minsUntil, false)} เริ่มเรียน")
-                    } else {
-                        views.setTextViewText(R.id.tv_room_info, "${cls.room} • ${cls.timeRangeStr()}")
-                        views.setTextViewText(R.id.tv_countdown_text, formatDuration(minsUntil, true))
-                    }
-
-                    views.setTextViewText(R.id.tv_status_badge, badgeText)
+                    views.setTextViewText(R.id.tv_status_badge, if (nextIndex > 0) "พักเปลี่ยนคาบ" else "คาบต่อไป")
                     views.setTextViewText(R.id.tv_subject_title, "${cls.code} ${cls.name}")
+                    views.setTextViewText(R.id.tv_room_info, "${cls.room} • ${cls.timeRangeStr()}")
+                    views.setTextViewText(R.id.tv_countdown_text, formatDuration(minsUntil, true))
                     views.setTextColor(R.id.tv_countdown_text, theme.accentColor)
                 } else {
                     val badgeText = if (todayClasses.isNotEmpty()) "หมดคาบแล้ว" else "วันหยุด"
                     views.setTextViewText(R.id.tv_status_badge, badgeText)
-
-                    var foundDay: Int? = null
-                    var daysAhead = 1
-                    for (i in 1..7) {
-                        val checkDay = ((dayOfWeek - 1 + i) % 7) + 1
-                        if (!scheduleMap[checkDay].isNullOrEmpty()) {
-                            foundDay = checkDay
-                            daysAhead = i
-                            break
-                        }
-                    }
-
-                    if (foundDay != null) {
-                        val nextList = scheduleMap[foundDay]!!
+                    val nextDayPair = findNextSchoolDay(dayOfWeek)
+                    if (nextDayPair != null) {
+                        val (daysAhead, nextList) = nextDayPair
                         val firstCls = nextList[0]
-                        val prefix = if (daysAhead == 1) "พรุ่งนี้" else thaiDays[foundDay]
+                        val targetDay = ((dayOfWeek - 1 + daysAhead) % 7) + 1
+                        val prefix = if (daysAhead == 1) "พรุ่งนี้" else thaiDays[targetDay]
                         views.setTextViewText(R.id.tv_subject_title, "$prefix: ${firstCls.code} ${firstCls.name}")
+                        views.setTextViewText(R.id.tv_room_info, "${firstCls.room} • เริ่ม ${firstCls.startStr()}")
+                    }
+                    views.setTextViewText(R.id.tv_countdown_text, "พักผ่อน")
+                    views.setTextColor(R.id.tv_countdown_text, theme.mutedTextColor)
+                }
+            } else {
+                // 4x2 Smart Adaptive 3-in-1 Widget
+                views.setTextColor(R.id.tv_day_label, theme.mutedTextColor)
+                views.setTextColor(R.id.tv_time_range, theme.mutedTextColor)
+                views.setInt(R.id.tv_status_badge, "setBackgroundResource", theme.badgeBgRes)
+                views.setTextColor(R.id.tv_status_badge, theme.badgeTextColor)
 
-                        if (!isCompact) {
-                            views.setTextViewText(R.id.tv_day_label, thaiDays[dayOfWeek])
-                            views.setTextViewText(R.id.tv_room_info, "ห้อง ${firstCls.room}  |  เริ่ม ${firstCls.startStr()}")
-                            views.setTextViewText(R.id.tv_time_range, "รวม ${nextList.size} คาบ")
-                        } else {
-                            views.setTextViewText(R.id.tv_room_info, "${firstCls.room} • เริ่ม ${firstCls.startStr()}")
+                // Update 4 Corners Header & Footer
+                if (activeIndex != -1) {
+                    val cls = todayClasses[activeIndex]
+                    val minsLeft = cls.endMinutes() - currentMins
+                    views.setTextViewText(R.id.tv_day_label, "${thaiDays[dayOfWeek]} • คาบที่ ${activeIndex + 1}/${todayClasses.size}")
+                    views.setTextViewText(R.id.tv_time_range, "ภาค 2/2569")
+                    views.setTextViewText(R.id.tv_status_badge, "กำลังเรียน")
+                    views.setTextColor(R.id.tv_status_badge, theme.accentColor)
+                    views.setTextViewText(R.id.tv_countdown_text, "${formatDuration(minsLeft, false)} หมดเวลา")
+                    views.setTextColor(R.id.tv_countdown_text, theme.accentColor)
+                } else if (nextIndex != -1) {
+                    val cls = todayClasses[nextIndex]
+                    val minsUntil = cls.startMinutes() - currentMins
+                    views.setTextViewText(R.id.tv_day_label, "${thaiDays[dayOfWeek]} • ${todayClasses.size} คาบ")
+                    views.setTextViewText(R.id.tv_time_range, "ภาค 2/2569")
+                    views.setTextViewText(R.id.tv_status_badge, if (nextIndex > 0) "พักเปลี่ยนคาบ" else "คาบต่อไป")
+                    views.setTextViewText(R.id.tv_countdown_text, "${formatDuration(minsUntil, false)} เริ่มเรียน")
+                    views.setTextColor(R.id.tv_countdown_text, theme.accentColor)
+                } else {
+                    val badgeText = if (todayClasses.isNotEmpty()) "หมดคาบแล้ว" else "วันหยุด"
+                    views.setTextViewText(R.id.tv_day_label, thaiDays[dayOfWeek])
+                    views.setTextViewText(R.id.tv_status_badge, badgeText)
+                    val nextDayPair = findNextSchoolDay(dayOfWeek)
+                    val totalNext = nextDayPair?.second?.size ?: 0
+                    views.setTextViewText(R.id.tv_time_range, if (totalNext > 0) "วันถัดไป $totalNext คาบ" else "ภาค 2/2569")
+                    views.setTextViewText(R.id.tv_countdown_text, "ไม่มีเรียนแล้ว")
+                    views.setTextColor(R.id.tv_countdown_text, theme.mutedTextColor)
+                }
+
+                // Choose Adaptive Center Layout based on today's class count
+                val isFinishedForToday = (activeIndex == -1 && nextIndex == -1)
+
+                if (todayClasses.size >= 3 && !isFinishedForToday) {
+                    // MODE C: 3 Classes (Tuesday) -> Agenda List
+                    views.setViewVisibility(R.id.layout_mode_single, View.GONE)
+                    views.setViewVisibility(R.id.layout_mode_split, View.GONE)
+                    views.setViewVisibility(R.id.layout_mode_agenda, View.VISIBLE)
+
+                    val titleIds = listOf(R.id.tv_agenda_1_title, R.id.tv_agenda_2_title, R.id.tv_agenda_3_title)
+                    val timeIds = listOf(R.id.tv_agenda_1_time, R.id.tv_agenda_2_time, R.id.tv_agenda_3_time)
+                    val focusIdx = if (activeIndex != -1) activeIndex else nextIndex
+
+                    for (idx in 0 until 3) {
+                        val item = todayClasses[idx]
+                        val isPast = currentMins >= item.endMinutes()
+                        val isFocus = (idx == focusIdx)
+                        val marker = when {
+                            isFocus -> "●"
+                            isPast -> "✓"
+                            else -> "○"
+                        }
+                        views.setTextViewText(titleIds[idx], "$marker ${item.code} ${item.name}")
+                        views.setTextViewText(timeIds[idx], "${item.room} • ${item.shortStartStr()}")
+
+                        when {
+                            isFocus -> {
+                                views.setTextColor(titleIds[idx], theme.accentColor)
+                                views.setTextColor(timeIds[idx], theme.accentColor)
+                            }
+                            isPast -> {
+                                views.setTextColor(titleIds[idx], theme.mutedTextColor)
+                                views.setTextColor(timeIds[idx], theme.mutedTextColor)
+                            }
+                            else -> {
+                                views.setTextColor(titleIds[idx], theme.titleColor)
+                                views.setTextColor(timeIds[idx], theme.subTextColor)
+                            }
                         }
                     }
+                } else if (todayClasses.size == 2 && !isFinishedForToday) {
+                    // MODE B: 2 Classes (Wednesday) -> Split Left-Right
+                    views.setViewVisibility(R.id.layout_mode_single, View.GONE)
+                    views.setViewVisibility(R.id.layout_mode_split, View.VISIBLE)
+                    views.setViewVisibility(R.id.layout_mode_agenda, View.GONE)
 
-                    views.setTextViewText(R.id.tv_countdown_text, if (isCompact) "พักผ่อน" else "ไม่มีเรียนแล้ว")
-                    views.setTextColor(R.id.tv_countdown_text, theme.mutedTextColor)
+                    val leftIdx = if (activeIndex != -1) activeIndex else nextIndex
+                    val leftCls = todayClasses[leftIdx]
+
+                    views.setTextViewText(R.id.tv_split_left_tag, if (activeIndex != -1) "กำลังเรียน" else "คาบถัดไป")
+                    views.setTextColor(R.id.tv_split_left_tag, theme.accentColor)
+                    views.setTextViewText(R.id.tv_split_left_title, "${leftCls.code} ${leftCls.name}")
+                    views.setTextColor(R.id.tv_split_left_title, theme.titleColor)
+                    views.setTextViewText(R.id.tv_split_left_sub, "${leftCls.room} • ${leftCls.shortRangeStr()}")
+                    views.setTextColor(R.id.tv_split_left_sub, theme.subTextColor)
+
+                    if (leftIdx + 1 < todayClasses.size) {
+                        val rightCls = todayClasses[leftIdx + 1]
+                        views.setTextViewText(R.id.tv_split_right_tag, "คาบต่อไป")
+                        views.setTextViewText(R.id.tv_split_right_title, "${rightCls.code} ${rightCls.name}")
+                        views.setTextViewText(R.id.tv_split_right_sub, "${rightCls.room} • ${rightCls.shortStartStr()} น.")
+                    } else {
+                        val nextDayPair = findNextSchoolDay(dayOfWeek)
+                        if (nextDayPair != null) {
+                            val (daysAhead, nextList) = nextDayPair
+                            val firstNext = nextList[0]
+                            val targetDay = ((dayOfWeek - 1 + daysAhead) % 7) + 1
+                            views.setTextViewText(R.id.tv_split_right_tag, if (daysAhead == 1) "พรุ่งนี้" else thaiDays[targetDay])
+                            views.setTextViewText(R.id.tv_split_right_title, "${firstNext.code} ${firstNext.name}")
+                            views.setTextViewText(R.id.tv_split_right_sub, "${firstNext.room} • ${firstNext.shortStartStr()} น.")
+                        }
+                    }
+                    views.setTextColor(R.id.tv_split_right_tag, theme.mutedTextColor)
+                    views.setTextColor(R.id.tv_split_right_title, theme.subTextColor)
+                    views.setTextColor(R.id.tv_split_right_sub, theme.mutedTextColor)
+                } else {
+                    // MODE A: 1 Class (Mon/Thu) or Holiday -> Left Subject + Right Hero Room + Progress Bar
+                    views.setViewVisibility(R.id.layout_mode_single, View.VISIBLE)
+                    views.setViewVisibility(R.id.layout_mode_split, View.GONE)
+                    views.setViewVisibility(R.id.layout_mode_agenda, View.GONE)
+
+                    views.setTextColor(R.id.tv_subject_title, theme.titleColor)
+                    views.setTextColor(R.id.tv_room_info, theme.subTextColor)
+                    views.setTextColor(R.id.tv_hero_room_label, theme.mutedTextColor)
+                    views.setTextColor(R.id.tv_hero_room_code, theme.accentColor)
+
+                    val targetIdx = if (activeIndex != -1) activeIndex else nextIndex
+                    if (targetIdx != -1) {
+                        val cls = todayClasses[targetIdx]
+                        views.setTextViewText(R.id.tv_subject_title, "${cls.code} ${cls.name}")
+                        views.setTextViewText(R.id.tv_room_info, "เวลา ${cls.timeRangeStr()}")
+                        views.setTextViewText(R.id.tv_hero_room_label, "ห้องเรียน")
+                        views.setTextViewText(R.id.tv_hero_room_code, cls.room)
+
+                        val progress = if (activeIndex != -1) {
+                            val total = (cls.endMinutes() - cls.startMinutes()).coerceAtLeast(1)
+                            val elapsed = (currentMins - cls.startMinutes()).coerceIn(0, total)
+                            (elapsed * 100) / total
+                        } else {
+                            // Countdown progress within 3 hours before class
+                            val minsUntil = (cls.startMinutes() - currentMins).coerceIn(0, 180)
+                            ((180 - minsUntil) * 100) / 180
+                        }
+                        views.setProgressBar(R.id.pb_class_progress, 100, progress, false)
+                    } else {
+                        val nextDayPair = findNextSchoolDay(dayOfWeek)
+                        if (nextDayPair != null) {
+                            val (daysAhead, nextList) = nextDayPair
+                            val firstCls = nextList[0]
+                            val targetDay = ((dayOfWeek - 1 + daysAhead) % 7) + 1
+                            val prefix = if (daysAhead == 1) "พรุ่งนี้" else thaiDays[targetDay]
+                            views.setTextViewText(R.id.tv_subject_title, "$prefix: ${firstCls.code} ${firstCls.name}")
+                            views.setTextViewText(R.id.tv_room_info, "เริ่มเรียน ${firstCls.startStr()}")
+                            views.setTextViewText(R.id.tv_hero_room_label, if (daysAhead == 1) "พรุ่งนี้" else "ห้องเรียน")
+                            views.setTextViewText(R.id.tv_hero_room_code, firstCls.room)
+                            views.setProgressBar(R.id.pb_class_progress, 100, 0, false)
+                        }
+                    }
                 }
             }
 

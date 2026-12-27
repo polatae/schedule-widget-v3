@@ -10,7 +10,6 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- One UI Large Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -31,11 +30,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:alpha="0.65"
-                android:text="ตกแต่งสไตล์วิดเจ็ต One UI • v4.2"
+                android:text="Smart Adaptive 3-in-1 • v4.3"
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <!-- Live Preview Card -->
         <LinearLayout
             android:id="@+id/preview_card"
             android:layout_width="match_parent"
@@ -123,7 +121,6 @@
             </RelativeLayout>
         </LinearLayout>
 
-        <!-- Section 1: Theme Mode Card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -182,7 +179,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Section 2: Color Palette Swatches Card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -279,7 +275,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Section 3: Opacity Card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -338,7 +333,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- One UI Pill Save Button -->
         <TextView
             android:id="@+id/btn_save"
             android:layout_width="match_parent"

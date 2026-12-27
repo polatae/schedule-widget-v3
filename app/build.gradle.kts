@@ -11,8 +11,8 @@ android {
         applicationId = "com.polatae.schedulewidget"
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
-        versionName = "4.2"
+        versionCode = 9
+        versionName = "4.3"
         setProperty("archivesBaseName", "ScheduleWidget-v$versionName")
     }
 

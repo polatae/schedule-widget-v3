@@ -4,8 +4,9 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#EB1C1C1E"
-    android:padding="16dp">
+    android:padding="15dp">
 
+    <!-- Top Row (2 Corners) -->
     <RelativeLayout
         android:id="@+id/header_container"
         android:layout_width="match_parent"
@@ -40,33 +41,7 @@
             android:textStyle="bold" />
     </RelativeLayout>
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_centerVertical="true"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/tv_subject_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="CDM4215 สื่อกับผู้มีชื่อเสียง"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tv_room_info"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="ห้อง SKB502  |  11:30 - 13:20 น."
-            android:textColor="#E5E5EA"
-            android:textSize="14sp" />
-    </LinearLayout>
-
+    <!-- Bottom Row (2 Corners) -->
     <RelativeLayout
         android:id="@+id/footer_container"
         android:layout_width="match_parent"
@@ -90,10 +65,316 @@
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
-            android:text="อีก 10 ชม. 19 น. เริ่มเรียน"
-            android:textColor="#F5D08A"
+            android:text="อีก 9 ชม. 1 น. เริ่มเรียน"
+            android:textColor="#64A8FF"
             android:textSize="13sp"
             android:textStyle="bold" />
     </RelativeLayout>
+
+    <!-- Center Adaptive Area -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_above="@id/footer_container"
+        android:layout_below="@id/header_container"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
+
+        <!-- MODE A (1 Class / Holiday): Left Subject + Right Hero Room + Bottom ProgressBar -->
+        <LinearLayout
+            android:id="@+id/layout_mode_single"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:visibility="visible">
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:id="@+id/hero_room_box"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_room_pill"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp">
+
+                    <TextView
+                        android:id="@+id/tv_hero_room_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="ห้องเรียน"
+                        android:textColor="#AEAEB2"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_hero_room_code"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="SKB502"
+                        android:textColor="#64A8FF"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:layout_toStartOf="@id/hero_room_box"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_subject_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="CDM4215 สื่อกับผู้มีชื่อเสียง"
+                        android:textColor="#FFFFFF"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_room_info"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="เวลา 11:30 - 13:20 น."
+                        android:textColor="#E5E5EA"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </RelativeLayout>
+
+            <ProgressBar
+                android:id="@+id/pb_class_progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="5dp"
+                android:layout_marginTop="8dp"
+                android:max="100"
+                android:progress="35"
+                android:progressDrawable="@drawable/progress_accent_drawable" />
+        </LinearLayout>
+
+        <!-- MODE B (2 Classes - Wednesday): Left Current + Divider + Right Next -->
+        <LinearLayout
+            android:id="@+id/layout_mode_split"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            android:weightSum="10">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="5.4"
+                android:orientation="vertical"
+                android:paddingEnd="8dp">
+
+                <TextView
+                    android:id="@+id/tv_split_left_tag"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="คาบแรก"
+                    android:textColor="#64A8FF"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_split_left_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:text="CDM2102 ความคิดสร้างสรรค์ฯ"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_split_left_sub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="BPB305 • 09:30-11:20"
+                    android:textColor="#D1D1D6"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="52dp"
+                android:background="#338E8E93" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="4.6"
+                android:orientation="vertical"
+                android:paddingStart="10dp">
+
+                <TextView
+                    android:id="@+id/tv_split_right_tag"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="ถัดไป"
+                    android:textColor="#AEAEB2"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_split_right_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:text="CDM4213 การสื่อสารในภาวะวิกฤติ"
+                    android:textColor="#E5E5EA"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_split_right_sub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="SKB501 • 11:30 น."
+                    android:textColor="#AEAEB2"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- MODE C (3 Classes - Tuesday): Full-Day 3-Row Agenda List -->
+        <LinearLayout
+            android:id="@+id/layout_mode_agenda"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- Row 1 -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp">
+
+                <TextView
+                    android:id="@+id/tv_agenda_1_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:text="VPB301 • 09:30"
+                    android:textColor="#D1D1D6"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tv_agenda_1_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginEnd="6dp"
+                    android:layout_toStartOf="@id/tv_agenda_1_time"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="● CDM2403 การสื่อสารเพื่อจัดการฯ"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </RelativeLayout>
+
+            <!-- Row 2 -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp">
+
+                <TextView
+                    android:id="@+id/tv_agenda_2_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:text="VPB201 • 11:30"
+                    android:textColor="#D1D1D6"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tv_agenda_2_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginEnd="6dp"
+                    android:layout_toStartOf="@id/tv_agenda_2_time"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="○ CDM2104 จริยธรรมนิเทศศาสตร์ฯ"
+                    android:textColor="#E5E5EA"
+                    android:textSize="13sp" />
+            </RelativeLayout>
+
+            <!-- Row 3 -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp">
+
+                <TextView
+                    android:id="@+id/tv_agenda_3_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:text="SKB503 • 13:30"
+                    android:textColor="#D1D1D6"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tv_agenda_3_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginEnd="6dp"
+                    android:layout_toStartOf="@id/tv_agenda_3_time"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="○ CDM2204 หลักการข่าวดิจิทัล"
+                    android:textColor="#E5E5EA"
+                    android:textSize="13sp" />
+            </RelativeLayout>
+        </LinearLayout>
+
+    </FrameLayout>
 
 </RelativeLayout>
