@@ -2,6 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fillViewport="true"
     android:padding="20dp">
 
     <LinearLayout
@@ -9,30 +10,40 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <!-- One UI Large Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="ตารางเรียน 2/2569 (v4.1)"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="12dp"
+            android:paddingBottom="16dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="ปรับแต่งโหมดสีและธีมของวิดเจ็ตบนหน้าจอโฮม"
-            android:textSize="14sp"
-            android:alpha="0.7" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ตารางเรียน 2/2569"
+                android:textSize="28sp"
+                android:textStyle="bold" />
 
-        <!-- การ์ดพรีวิวตัวอย่าง -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:alpha="0.65"
+                android:text="ตกแต่งสไตล์วิดเจ็ต One UI • v4.2"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <!-- Live Preview Card -->
         <LinearLayout
             android:id="@+id/preview_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="4dp"
             android:background="#EB1C1C1E"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="18dp">
 
             <RelativeLayout
                 android:layout_width="match_parent"
@@ -60,7 +71,7 @@
                     android:paddingRight="12dp"
                     android:paddingTop="4dp"
                     android:paddingBottom="4dp"
-                    android:text="ตัวอย่างสี"
+                    android:text="พรีวิวสด"
                     android:textColor="#FFFFFF"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -70,7 +81,7 @@
                 android:id="@+id/preview_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="12dp"
                 android:text="CDM4215 สื่อกับผู้มีชื่อเสียง"
                 android:textColor="#FFFFFF"
                 android:textSize="18sp"
@@ -88,7 +99,7 @@
             <RelativeLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
+                android:layout_marginTop="14dp">
 
                 <TextView
                     android:id="@+id/preview_footer"
@@ -112,130 +123,231 @@
             </RelativeLayout>
         </LinearLayout>
 
-        <!-- หมวด 1: โหมดมืด / โหมดสว่าง -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="1. โหมดพื้นหลัง (Theme Mode)"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <RadioGroup
-            android:id="@+id/rg_theme_mode"
+        <!-- Section 1: Theme Mode Card -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="vertical">
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_oneui_card"
+            android:orientation="vertical"
+            android:padding="18dp">
 
-            <RadioButton
-                android:id="@+id/rb_auto"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="โหมดสีพื้นหลัง"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="อัตโนมัติตามระบบเครื่อง (Auto Dark/Light)" />
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal"
+                android:weightSum="3">
 
-            <RadioButton
-                android:id="@+id/rb_dark"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="โหมดมืดตลอดเวลา (Dark)" />
+                <TextView
+                    android:id="@+id/btn_mode_auto"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="อัตโนมัติ"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
 
-            <RadioButton
-                android:id="@+id/rb_light"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="โหมดสว่างตลอดเวลา (Light)" />
-        </RadioGroup>
+                <TextView
+                    android:id="@+id/btn_mode_dark"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="3dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="โหมดมืด"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
 
-        <!-- หมวด 2: ชุดสีไฮไลต์ -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="2. สีไฮไลต์ตัวนับเวลา (Accent Color)"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/btn_mode_light"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="โหมดสว่าง"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
 
-        <RadioGroup
-            android:id="@+id/rg_accent_color"
+        <!-- Section 2: Color Palette Swatches Card -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="vertical">
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_oneui_card"
+            android:orientation="vertical"
+            android:padding="18dp">
 
-            <RadioButton
-                android:id="@+id/rb_accent_gold"
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:text="จานสีไฮไลต์"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_selected_color_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:alpha="0.7"
+                    android:text="ครีมอุ่น (Gold)"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </RelativeLayout>
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="ครีมอุ่น (Warm Cream / Gold)" />
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:weightSum="5">
 
-            <RadioButton
-                android:id="@+id/rb_accent_blue"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="ฟ้า One UI (Samsung Blue)" />
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1">
+                    <View
+                        android:id="@+id/swatch_gold"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:layout_gravity="center" />
+                </FrameLayout>
 
-            <RadioButton
-                android:id="@+id/rb_accent_purple"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="ม่วงพาสเทล (Muted Purple)" />
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1">
+                    <View
+                        android:id="@+id/swatch_blue"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:layout_gravity="center" />
+                </FrameLayout>
 
-            <RadioButton
-                android:id="@+id/rb_accent_green"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="เขียวมิ้นต์ (Mint Emerald)" />
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1">
+                    <View
+                        android:id="@+id/swatch_purple"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:layout_gravity="center" />
+                </FrameLayout>
 
-            <RadioButton
-                android:id="@+id/rb_accent_pink"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="ชมพูโรส (Soft Rose)" />
-        </RadioGroup>
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1">
+                    <View
+                        android:id="@+id/swatch_green"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:layout_gravity="center" />
+                </FrameLayout>
 
-        <!-- หมวด 3: ความโปร่งใสพื้นหลัง -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="3. ความทึบของพื้นหลัง (Opacity)"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1">
+                    <View
+                        android:id="@+id/swatch_pink"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:layout_gravity="center" />
+                </FrameLayout>
+            </LinearLayout>
+        </LinearLayout>
 
-        <RadioGroup
-            android:id="@+id/rg_opacity"
+        <!-- Section 3: Opacity Card -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="vertical">
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_oneui_card"
+            android:orientation="vertical"
+            android:padding="18dp">
 
-            <RadioButton
-                android:id="@+id/rb_op_solid"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ความทึบพื้นหลัง"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="ทึบมาตรฐาน (92%)" />
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal"
+                android:weightSum="3">
 
-            <RadioButton
-                android:id="@+id/rb_op_semi"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="โปร่งแสงเล็กน้อย (75%)" />
+                <TextView
+                    android:id="@+id/btn_op_solid"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="ทึบ 92%"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
 
-            <RadioButton
-                android:id="@+id/rb_op_glass"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="ใสแบบกระจก (50%)" />
-        </RadioGroup>
+                <TextView
+                    android:id="@+id/btn_op_semi"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="3dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="โปร่ง 75%"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
 
-        <Button
+                <TextView
+                    android:id="@+id/btn_op_glass"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="ใส 50%"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- One UI Pill Save Button -->
+        <TextView
             android:id="@+id/btn_save"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="20dp"
             android:layout_marginBottom="24dp"
-            android:text="บันทึกและอัปเดตวิดเจ็ตทันที"
+            android:gravity="center"
+            android:text="บันทึกและอัปเดตวิดเจ็ต"
+            android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:textStyle="bold" />
 
