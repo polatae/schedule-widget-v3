@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="20dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ตารางเรียน 2/2569"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="ปรับแต่งโหมดสีและธีมของวิดเจ็ตบนหน้าจอโฮม"
+            android:textSize="14sp"
+            android:alpha="0.7" />
+
+        <!-- การ์ดพรีวิวตัวอย่าง -->
+        <LinearLayout
+            android:id="@+id/preview_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="#EB1C1C1E"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/preview_day"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:text="วันจันทร์ • 1 คาบ"
+                    android:textColor="#F2F2F7"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/preview_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:background="@drawable/bg_badge_rounded"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:text="ตัวอย่างสี"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </RelativeLayout>
+
+            <TextView
+                android:id="@+id/preview_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="CDM4215 สื่อกับผู้มีชื่อเสียง"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/preview_sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="ห้อง SKB502  |  11:30 - 13:20 น."
+                android:textColor="#E5E5EA"
+                android:textSize="14sp" />
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp">
+
+                <TextView
+                    android:id="@+id/preview_footer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:text="ภาค 2/2569"
+                    android:textColor="#D1D1D6"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/preview_countdown"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:text="อีก 1 ชม. 30 น. เริ่มเรียน"
+                    android:textColor="#F5D08A"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </RelativeLayout>
+        </LinearLayout>
+
+        <!-- หมวด 1: โหมดมืด / โหมดสว่าง -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="1. โหมดพื้นหลัง (Theme Mode)"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/rg_theme_mode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/rb_auto"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="อัตโนมัติตามระบบเครื่อง (Auto Dark/Light)" />
+
+            <RadioButton
+                android:id="@+id/rb_dark"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="โหมดมืดตลอดเวลา (Dark)" />
+
+            <RadioButton
+                android:id="@+id/rb_light"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="โหมดสว่างตลอดเวลา (Light)" />
+        </RadioGroup>
+
+        <!-- หมวด 2: ชุดสีไฮไลต์ -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="2. สีไฮไลต์ตัวนับเวลา (Accent Color)"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/rg_accent_color"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/rb_accent_gold"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="ครีมอุ่น (Warm Cream / Gold)" />
+
+            <RadioButton
+                android:id="@+id/rb_accent_blue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="ฟ้า One UI (Samsung Blue)" />
+
+            <RadioButton
+                android:id="@+id/rb_accent_purple"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="ม่วงพาสเทล (Muted Purple)" />
+
+            <RadioButton
+                android:id="@+id/rb_accent_green"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="เขียวมิ้นต์ (Mint Emerald)" />
+
+            <RadioButton
+                android:id="@+id/rb_accent_pink"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="ชมพูโรส (Soft Rose)" />
+        </RadioGroup>
+
+        <!-- หมวด 3: ความโปร่งใสพื้นหลัง -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="3. ความทึบของพื้นหลัง (Opacity)"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/rg_opacity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/rb_op_solid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="ทึบมาตรฐาน (92%)" />
+
+            <RadioButton
+                android:id="@+id/rb_op_semi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="โปร่งแสงเล็กน้อย (75%)" />
+
+            <RadioButton
+                android:id="@+id/rb_op_glass"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="ใสแบบกระจก (50%)" />
+        </RadioGroup>
+
+        <Button
+            android:id="@+id/btn_save"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="24dp"
+            android:text="บันทึกและอัปเดตวิดเจ็ตทันที"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+</ScrollView>

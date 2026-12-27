@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="true"
+        android:label="ตารางเรียน 2/2569"
+        android:theme="@android:style/Theme.DeviceDefault.DayNight.NoActionBar">
+
+        <!-- หน้าตั้งค่าธีมสีของแอป -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="ตารางเรียน 2/2569">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- ตัวเลือกที่ 1: ขนาด 4x2 (แบบเต็ม) -->
+        <receiver
+            android:name=".ScheduleWidgetProvider"
+            android:label="ตารางเรียน (4x2 แบบเต็ม)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.CONFIGURATION_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
+
+        <!-- ตัวเลือกที่ 2: ขนาด 4x1 (แบบแถบกะทัดรัด) -->
+        <receiver
+            android:name=".ScheduleWidgetSmallProvider"
+            android:label="ตารางเรียน (4x1 กะทัดรัด)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.CONFIGURATION_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_4x1" />
+        </receiver>
+
+    </application>
+</manifest>
