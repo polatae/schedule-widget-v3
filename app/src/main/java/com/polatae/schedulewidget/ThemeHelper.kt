@@ -17,9 +17,9 @@ data class WidgetThemeColors(
 
 object ThemeHelper {
     private const val PREFS_NAME = "schedule_widget_theme_prefs"
-    const val KEY_MODE = "theme_mode"       // "auto", "dark", "light"
-    const val KEY_ACCENT = "accent_color"   // "gold", "blue", "purple", "green", "pink"
-    const val KEY_OPACITY = "bg_opacity"    // "solid", "semi", "glass"
+    const val KEY_MODE = "theme_mode"
+    const val KEY_ACCENT = "accent_color"
+    const val KEY_OPACITY = "bg_opacity"
 
     fun savePrefs(context: Context, mode: String, accent: String, opacity: String) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
@@ -51,9 +51,9 @@ object ThemeHelper {
         }
 
         val alphaHex = when (opacityKey) {
-            "semi" -> "BF"   // ~75%
-            "glass" -> "80"  // ~50%
-            else -> "EB"     // ~92%
+            "semi" -> "BF"
+            "glass" -> "80"
+            else -> "EB"
         }
 
         val bgHex = if (isDark) "#${alphaHex}1C1C1E" else "#${alphaHex}FFFFFF"

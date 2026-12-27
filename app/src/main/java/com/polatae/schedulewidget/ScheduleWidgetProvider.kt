@@ -96,7 +96,6 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
             val currentMins = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
             val todayClasses = scheduleMap[dayOfWeek] ?: emptyList()
 
-            // ตั้งสีพื้นหลังและข้อความตามธีมที่เลือก
             views.setInt(R.id.widget_root, "setBackgroundColor", theme.bgColor)
             views.setTextColor(R.id.tv_subject_title, theme.titleColor)
             views.setTextColor(R.id.tv_room_info, theme.subTextColor)
@@ -110,7 +109,6 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                 views.setTextColor(R.id.tv_status_badge, theme.mutedTextColor)
             }
 
-            // แตะที่วิดเจ็ตเพื่อเปิดหน้าแอปตั้งค่าสี (พร้อมรีเฟรชเวลาไปในตัว)
             val openAppIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
@@ -120,7 +118,6 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_root, clickPending)
 
-            // 1. กำลังเรียนอยู่
             val activeIndex = todayClasses.indexOfFirst { currentMins >= it.startMinutes() && currentMins < it.endMinutes() }
             if (activeIndex != -1) {
                 val cls = todayClasses[activeIndex]
@@ -141,7 +138,6 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.tv_subject_title, "${cls.code} ${cls.name}")
                 views.setTextColor(R.id.tv_countdown_text, theme.accentColor)
             } else {
-                // 2. คาบต่อไปของวันนี้
                 val nextIndex = todayClasses.indexOfFirst { currentMins < it.startMinutes() }
                 if (nextIndex != -1) {
                     val cls = todayClasses[nextIndex]
@@ -162,7 +158,6 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.tv_subject_title, "${cls.code} ${cls.name}")
                     views.setTextColor(R.id.tv_countdown_text, theme.accentColor)
                 } else {
-                    // 3. หมดคาบเรียนแล้ว หรือ วันหยุด
                     val badgeText = if (todayClasses.isNotEmpty()) "หมดคาบแล้ว" else "วันหยุด"
                     views.setTextViewText(R.id.tv_status_badge, badgeText)
 

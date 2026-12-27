@@ -19,7 +19,6 @@ class MainActivity : Activity() {
         val rgOpacity = findViewById<RadioGroup>(R.id.rg_opacity)
         val btnSave = findViewById<Button>(R.id.btn_save)
 
-        // โหลดค่าที่บันทึกไว้
         when (ThemeHelper.getMode(this)) {
             "dark" -> rgMode.check(R.id.rb_dark)
             "light" -> rgMode.check(R.id.rb_light)
