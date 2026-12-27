@@ -11,16 +11,30 @@ android {
         applicationId = "com.polatae.schedulewidget"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "3.1"
+        versionCode = 5
+        versionName = "3.2"
         setProperty("archivesBaseName", "ScheduleWidget-v$versionName")
     }
 
-    buildTypes {
-        release {
-            isMinifyEnabled = false
+    signingConfigs {
+        create("persistentDebug") {
+            storeFile = file("persistent-debug.jks")
+            storePassword = "polatae_schedule_password"
+            keyAlias = "polatae_key"
+            keyPassword = "polatae_schedule_password"
         }
     }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("persistentDebug")
+        }
+        getByName("release") {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("persistentDebug")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
