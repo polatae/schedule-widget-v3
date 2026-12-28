@@ -17,3 +17,25 @@
   - **วันที่มี 3 คาบขึ้นไป:** แสดงรายการวิชาทั้งหมดของวันนั้นพร้อมช่วงเวลาเริ่ม–เลิกเรียน จัดแนวห้องเรียนและเวลาตรงกันทุกบรรทัด
 - **Theme Customizer:** ปรับโหมดมืด/สว่างอัตโนมัติ เลือกจานสีไฮไลต์ 5 เฉด และปรับความทึบพื้นหลังได้ทันที
 - **Auto Update Checker:** ตรวจเช็กเวอร์ชันใหม่จากหน้า GitHub Releases อัตโนมัติเมื่อเปิดแอปขณะเชื่อมต่ออินเทอร์เน็ต
+
+---
+
+# Schedule Widget (English)
+
+An Android class schedule widget inspired by Samsung One UI, featuring 100% offline class management, real-time countdowns, built-in theme customization, and automatic layout adaptation based on your daily class count (Smart Adaptive 3-in-1).
+
+## 📥 How to Download & Install (No ZIP Extraction Needed)
+
+1. Go to the **[Latest Release Page](https://github.com/polatae/schedule-widget-v3/releases/latest)**.
+2. Scroll down to **Assets** and tap **`ScheduleWidget-v5.3-debug.apk`** to download it to your Android device.
+3. Open the downloaded APK and tap **Install** (or **Update** directly over an existing version).
+4. Long-press your Home Screen > select **Widgets** > search for **ตารางเรียน** (available in both 4x2 and 4x1 sizes).
+
+## ✨ Key Features (v5.3)
+- **Batch Draft Schedule Manager (100% Offline):** Add, edit, or delete multiple classes continuously before committing all changes to the widget at once, complete with a sticky bottom confirmation bar and discard option.
+- **Smart Adaptive 3-in-1 (4x2 Widget):** Automatically switches layouts depending on how many classes you have today:
+  - **1 Class:** Displays the full subject title, large classroom badge, class hours, and a live progress bar.
+  - **2 Classes:** Splits into a two-column view, emphasizing the current/upcoming class on the left alongside the next class on the right.
+  - **3+ Classes:** Lists the day's full agenda with start–end time ranges and vertically aligned room/time dividers.
+- **Theme Customizer:** Supports Auto Dark/Light mode, 5 accent color palettes, and 3 background opacity levels.
+- **Auto Update Checker:** Automatically checks GitHub Releases for newer APK versions whenever you open the app online.
