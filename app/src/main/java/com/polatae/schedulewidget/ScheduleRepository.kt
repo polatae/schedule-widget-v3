@@ -58,29 +58,12 @@ object ScheduleRepository {
             .sortedBy { it.startMinutes() }
     }
 
-    fun upsertClass(context: Context, item: ClassItem) {
-        val list = getAllClasses(context).toMutableList()
-        val idx = list.indexOfFirst { it.id == item.id }
-        if (idx != -1) {
-            list[idx] = item
-        } else {
-            list.add(item)
-        }
-        saveAllClasses(context, list)
+    fun commitBatchChanges(context: Context, newList: List<ClassItem>, newTermLabel: String) {
+        saveAllClasses(context, newList)
+        setTermLabel(context, newTermLabel)
     }
 
-    fun deleteClass(context: Context, id: String) {
-        val list = getAllClasses(context).filterNot { it.id == id }
-        saveAllClasses(context, list)
-    }
-
-    fun resetToDefault(context: Context) {
-        val defaults = getDefaultSeedClasses()
-        saveAllClasses(context, defaults)
-        setTermLabel(context, "ภาค 2/2569")
-    }
-
-    private fun saveAllClasses(context: Context, list: List<ClassItem>) {
+    fun saveAllClasses(context: Context, list: List<ClassItem>) {
         val arr = JSONArray()
         for (c in list) {
             val obj = JSONObject().apply {

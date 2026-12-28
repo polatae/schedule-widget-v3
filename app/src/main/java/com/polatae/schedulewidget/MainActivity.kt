@@ -34,6 +34,12 @@ class MainActivity : Activity() {
     private var currentOpacity = "solid"
     private var activeTab = "theme"
 
+    // Staged (Draft) schedule state
+    private var draftClasses: MutableList<ClassItem> = mutableListOf()
+    private var draftTermLabel: String = "ภาค 2/2569"
+    private var pendingChangeCount: Int = 0
+    private var modifiedIds: MutableSet<String> = mutableSetOf()
+
     private val dayOptions = listOf(
         Triple(Calendar.MONDAY, "จ.", "วันจันทร์"),
         Triple(Calendar.TUESDAY, "อ.", "วันอังคาร"),
@@ -62,6 +68,13 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun loadSavedIntoDraft() {
+        draftClasses = ScheduleRepository.getAllClasses(this).toMutableList()
+        draftTermLabel = ScheduleRepository.getTermLabel(this)
+        pendingChangeCount = 0
+        modifiedIds.clear()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -69,6 +82,7 @@ class MainActivity : Activity() {
         currentMode = ThemeHelper.getMode(this)
         currentAccent = ThemeHelper.getAccent(this)
         currentOpacity = ThemeHelper.getOpacity(this)
+        loadSavedIntoDraft()
 
         val tabTheme = findViewById<TextView>(R.id.tab_theme)
         val tabSchedule = findViewById<TextView>(R.id.tab_schedule)
@@ -95,6 +109,8 @@ class MainActivity : Activity() {
         val btnAddClass = findViewById<TextView>(R.id.btn_add_class)
         val btnEditTerm = findViewById<TextView>(R.id.btn_edit_term)
         val btnResetSchedule = findViewById<TextView>(R.id.btn_reset_schedule)
+        val btnDiscardChanges = findViewById<TextView>(R.id.btn_discard_changes)
+        val btnCommitSchedule = findViewById<TextView>(R.id.btn_commit_schedule)
 
         fun makeSwatchDrawable(fillHex: String, isSelected: Boolean, ringColor: Int): GradientDrawable {
             return GradientDrawable().apply {
@@ -108,21 +124,45 @@ class MainActivity : Activity() {
             }
         }
 
-        fun refreshHeaderAndPreview() {
-            val term = ScheduleRepository.getTermLabel(this)
-            findViewById<TextView>(R.id.tv_app_header_title).text = "ตารางเรียน (${term.replace("ภาค ", "")})"
-            findViewById<TextView>(R.id.tv_current_term_display).text = term
-            findViewById<TextView>(R.id.preview_footer).text = term
+        fun updateUnsavedBanner() {
+            val cardUnsaved = findViewById<LinearLayout>(R.id.card_unsaved_changes)
+            val tvUnsavedTitle = findViewById<TextView>(R.id.tv_unsaved_title)
+            if (pendingChangeCount > 0) {
+                val warnBg = if (isSystemDark()) Color.parseColor("#2B2518") else Color.parseColor("#FFF8E7")
+                val warnStroke = Color.parseColor("#F5D08A")
+                val discardBg = if (isSystemDark()) Color.parseColor("#3A3A3C") else Color.parseColor("#E5E5EA")
+                val discardFg = if (isSystemDark()) Color.WHITE else Color.parseColor("#1C1C1E")
 
-            val firstClass = ScheduleRepository.getAllClasses(this)
+                cardUnsaved.background = makePillDrawable(warnBg, 22, warnStroke)
+                tvUnsavedTitle.text = "มีการเปลี่ยนแปลงที่ยังไม่บันทึก ($pendingChangeCount รายการ)"
+                tvUnsavedTitle.setTextColor(if (isSystemDark()) Color.parseColor("#F5D08A") else Color.parseColor("#B27B16"))
+
+                btnDiscardChanges.background = makePillDrawable(discardBg, 18)
+                btnDiscardChanges.setTextColor(discardFg)
+                btnCommitSchedule.background = makePillDrawable(Color.parseColor("#2B7DE9"), 18)
+
+                cardUnsaved.visibility = View.VISIBLE
+            } else {
+                cardUnsaved.visibility = View.GONE
+            }
+        }
+
+        fun refreshHeaderAndPreview() {
+            val savedTerm = ScheduleRepository.getTermLabel(this)
+            findViewById<TextView>(R.id.tv_app_header_title).text = "ตารางเรียน (${draftTermLabel.replace("ภาค ", "")})"
+            findViewById<TextView>(R.id.tv_current_term_display).text =
+                if (draftTermLabel != savedTerm) "$draftTermLabel (แก้ไขแล้ว)" else draftTermLabel
+            findViewById<TextView>(R.id.preview_footer).text = savedTerm
+
+            val firstSavedClass = ScheduleRepository.getAllClasses(this)
                 .sortedWith(compareBy({ it.dayOfWeek }, { it.startMinutes() }))
                 .firstOrNull()
-            if (firstClass != null) {
-                val dayName = ScheduleWidgetProvider.thaiDays[firstClass.dayOfWeek] ?: ""
-                val countOnDay = ScheduleRepository.getClassesForDay(this, firstClass.dayOfWeek).size
+            if (firstSavedClass != null) {
+                val dayName = ScheduleWidgetProvider.thaiDays[firstSavedClass.dayOfWeek] ?: ""
+                val countOnDay = ScheduleRepository.getClassesForDay(this, firstSavedClass.dayOfWeek).size
                 findViewById<TextView>(R.id.preview_day).text = "$dayName • $countOnDay คาบ"
-                findViewById<TextView>(R.id.preview_title).text = "${firstClass.code} ${firstClass.name}"
-                findViewById<TextView>(R.id.preview_sub).text = "ห้อง ${firstClass.room}  |  ${firstClass.timeRangeStr()}"
+                findViewById<TextView>(R.id.preview_title).text = "${firstSavedClass.code} ${firstSavedClass.name}"
+                findViewById<TextView>(R.id.preview_sub).text = "ห้อง ${firstSavedClass.room}  |  ${firstSavedClass.timeRangeStr()}"
             }
         }
 
@@ -132,11 +172,14 @@ class MainActivity : Activity() {
 
             val activePillFill = Color.parseColor("#2B7DE9")
             val subtleFill = Color.parseColor("#1A8E8E93")
+            val modifiedFill = if (isSystemDark()) Color.parseColor("#232B3A") else Color.parseColor("#EBF3FE")
             val badgeFill = Color.parseColor("#288E8E93")
 
             var totalCount = 0
             for ((dayCode, _, dayName) in dayOptions) {
-                val classes = ScheduleRepository.getClassesForDay(this, dayCode)
+                val classes = draftClasses
+                    .filter { it.dayOfWeek == dayCode }
+                    .sortedBy { it.startMinutes() }
                 if (classes.isEmpty()) continue
                 totalCount += classes.size
 
@@ -149,10 +192,15 @@ class MainActivity : Activity() {
                 container.addView(dayHeader)
 
                 for (cls in classes) {
+                    val isModified = modifiedIds.contains(cls.id)
                     val card = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
-                        background = makePillDrawable(subtleFill, 20)
+                        background = if (isModified) {
+                            makePillDrawable(modifiedFill, 20, activePillFill)
+                        } else {
+                            makePillDrawable(subtleFill, 20)
+                        }
                         setPadding(dp(16), dp(14), dp(14), dp(14))
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -168,7 +216,7 @@ class MainActivity : Activity() {
                     }
 
                     val titleTv = TextView(this).apply {
-                        text = "${cls.code} ${cls.name}"
+                        text = if (isModified) "● ${cls.code} ${cls.name}" else "${cls.code} ${cls.name}"
                         textSize = 15f
                         setTypeface(null, Typeface.BOLD)
                     }
@@ -191,10 +239,17 @@ class MainActivity : Activity() {
                         background = makePillDrawable(badgeFill, 14)
                         setPadding(dp(12), dp(6), dp(12), dp(6))
                         setOnClickListener {
-                            showOneUIClassEditorDialog(cls) {
+                            showOneUIClassEditorDialog(cls) { updatedItem ->
+                                val idx = draftClasses.indexOfFirst { it.id == updatedItem.id }
+                                if (idx != -1) {
+                                    draftClasses[idx] = updatedItem
+                                }
+                                modifiedIds.add(updatedItem.id)
+                                pendingChangeCount++
+                                updateUnsavedBanner()
                                 renderScheduleList()
                                 refreshHeaderAndPreview()
-                                ScheduleWidgetProvider.updateAllWidgets(this@MainActivity)
+                                Toast.makeText(this@MainActivity, "พักการแก้ไขแล้ว (กดบันทึกด้านบนเพื่ออัปเดตวิดเจ็ต)", Toast.LENGTH_SHORT).show()
                             }
                         }
                     }
@@ -214,16 +269,17 @@ class MainActivity : Activity() {
                         }
                         setOnClickListener {
                             showOneUIConfirmDialog(
-                                title = "ลบรายวิชา",
-                                message = "ต้องการลบ ${cls.code} ${cls.name} ออกจากตารางเรียนใช่ไหม?",
-                                confirmText = "ลบรายวิชา",
+                                title = "ลบรายวิชา (ชั่วคราว)",
+                                message = "ต้องการนำ ${cls.code} ${cls.name} ออกจากรายการใช่ไหม? (จะอัปเดตวิดเจ็ตเมื่อกดบันทึก)",
+                                confirmText = "นำออก",
                                 isDestructive = true
                             ) {
-                                ScheduleRepository.deleteClass(this@MainActivity, cls.id)
+                                draftClasses.removeAll { it.id == cls.id }
+                                modifiedIds.remove(cls.id)
+                                pendingChangeCount++
+                                updateUnsavedBanner()
                                 renderScheduleList()
                                 refreshHeaderAndPreview()
-                                ScheduleWidgetProvider.updateAllWidgets(this@MainActivity)
-                                Toast.makeText(this@MainActivity, "ลบรายวิชาแล้ว", Toast.LENGTH_SHORT).show()
                             }
                         }
                     }
@@ -308,11 +364,40 @@ class MainActivity : Activity() {
 
             refreshHeaderAndPreview()
             if (!isThemeTab) {
+                updateUnsavedBanner()
                 renderScheduleList()
             }
         }
 
-        tabTheme.setOnClickListener { activeTab = "theme"; refreshUI() }
+        fun commitAllStagedChanges() {
+            ScheduleRepository.commitBatchChanges(this, draftClasses, draftTermLabel)
+            loadSavedIntoDraft()
+            updateUnsavedBanner()
+            renderScheduleList()
+            refreshHeaderAndPreview()
+            ScheduleWidgetProvider.updateAllWidgets(this)
+            Toast.makeText(this, "บันทึกตารางเรียนและอัปเดตวิดเจ็ตเรียบร้อย!", Toast.LENGTH_SHORT).show()
+        }
+
+        tabTheme.setOnClickListener {
+            if (activeTab == "schedule" && pendingChangeCount > 0) {
+                showUnsavedGuardDialog(
+                    onSaveNow = {
+                        commitAllStagedChanges()
+                        activeTab = "theme"
+                        refreshUI()
+                    },
+                    onDiscard = {
+                        loadSavedIntoDraft()
+                        activeTab = "theme"
+                        refreshUI()
+                    }
+                )
+            } else {
+                activeTab = "theme"
+                refreshUI()
+            }
+        }
         tabSchedule.setOnClickListener { activeTab = "schedule"; refreshUI() }
 
         btnModeAuto.setOnClickListener { currentMode = "auto"; refreshUI() }
@@ -332,41 +417,135 @@ class MainActivity : Activity() {
         btnSave.setOnClickListener {
             refreshUI()
             ScheduleWidgetProvider.updateAllWidgets(this)
-            Toast.makeText(this, "บันทึกและอัปเดตวิดเจ็ตเรียบร้อย!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "บันทึกธีมและอัปเดตวิดเจ็ตเรียบร้อย!", Toast.LENGTH_SHORT).show()
         }
 
         btnAddClass.setOnClickListener {
-            showOneUIClassEditorDialog(null) {
+            showOneUIClassEditorDialog(null) { newItem ->
+                draftClasses.add(newItem)
+                modifiedIds.add(newItem.id)
+                pendingChangeCount++
+                updateUnsavedBanner()
                 renderScheduleList()
                 refreshHeaderAndPreview()
-                ScheduleWidgetProvider.updateAllWidgets(this)
+                Toast.makeText(this, "เพิ่มรายการชั่วคราวแล้ว (กดบันทึกด้านบนเพื่ออัปเดตวิดเจ็ต)", Toast.LENGTH_SHORT).show()
             }
         }
 
         btnEditTerm.setOnClickListener {
-            showOneUITermEditorDialog {
+            showOneUITermEditorDialog(draftTermLabel) { newTerm ->
+                if (newTerm != draftTermLabel) {
+                    draftTermLabel = newTerm
+                    pendingChangeCount++
+                    updateUnsavedBanner()
+                    refreshHeaderAndPreview()
+                }
+            }
+        }
+
+        btnCommitSchedule.setOnClickListener {
+            showOneUIConfirmDialog(
+                title = "ยืนยันการบันทึกตารางเรียน",
+                message = "คุณมีการเปลี่ยนแปลงทั้งหมด $pendingChangeCount รายการ ต้องการบันทึกและอัปเดตวิดเจ็ตบนหน้าจอโฮมใช่ไหม?",
+                confirmText = "บันทึกและอัปเดต",
+                isDestructive = false
+            ) {
+                commitAllStagedChanges()
+            }
+        }
+
+        btnDiscardChanges.setOnClickListener {
+            showOneUIConfirmDialog(
+                title = "ย้อนกลับทั้งหมด",
+                message = "ต้องการยกเลิกการเปลี่ยนแปลงทั้ง $pendingChangeCount รายการ และกลับไปใช้ข้อมูลล่าสุดที่บันทึกไว้ใช่ไหม?",
+                confirmText = "ย้อนกลับ",
+                isDestructive = true
+            ) {
+                loadSavedIntoDraft()
+                updateUnsavedBanner()
+                renderScheduleList()
                 refreshHeaderAndPreview()
-                ScheduleWidgetProvider.updateAllWidgets(this)
+                Toast.makeText(this, "ย้อนกลับเป็นตารางเดิมแล้ว", Toast.LENGTH_SHORT).show()
             }
         }
 
         btnResetSchedule.setOnClickListener {
             showOneUIConfirmDialog(
-                title = "รีเซ็ตตารางเรียน",
-                message = "ต้องการล้างรายวิชาที่แก้ไขและกลับไปใช้ตารางเรียนภาค 2/2569 เริ่มต้นใช่ไหม?",
-                confirmText = "รีเซ็ตตาราง",
+                title = "รีเซ็ตเป็นตารางเริ่มต้น",
+                message = "ต้องการดึงรายวิชาภาค 2/2569 เริ่มต้นกลับมาใส่ในรายการใช่ไหม? (ต้องกดบันทึกด้านบนเพื่ออัปเดตวิดเจ็ต)",
+                confirmText = "ดึงค่าเริ่มต้น",
                 isDestructive = true
             ) {
-                ScheduleRepository.resetToDefault(this)
+                draftClasses = ScheduleRepository.getDefaultSeedClasses().toMutableList()
+                draftTermLabel = "ภาค 2/2569"
+                modifiedIds.clear()
+                pendingChangeCount++
+                updateUnsavedBanner()
                 renderScheduleList()
                 refreshHeaderAndPreview()
-                ScheduleWidgetProvider.updateAllWidgets(this)
-                Toast.makeText(this, "คืนค่าตารางเรียนเริ่มต้นแล้ว", Toast.LENGTH_SHORT).show()
             }
         }
 
         refreshUI()
         checkGitHubReleaseUpdate()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (pendingChangeCount > 0) {
+            showUnsavedGuardDialog(
+                onSaveNow = {
+                    ScheduleRepository.commitBatchChanges(this, draftClasses, draftTermLabel)
+                    ScheduleWidgetProvider.updateAllWidgets(this)
+                    Toast.makeText(this, "บันทึกและอัปเดตวิดเจ็ตเรียบร้อย!", Toast.LENGTH_SHORT).show()
+                    finish()
+                },
+                onDiscard = {
+                    finish()
+                }
+            )
+        } else {
+            super.onBackPressed()
+        }
+    }
+
+    private fun showUnsavedGuardDialog(onSaveNow: () -> Unit, onDiscard: () -> Unit) {
+        val isDark = isSystemDark()
+        val titleColor = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
+        val msgColor = if (isDark) Color.parseColor("#D1D1D6") else Color.parseColor("#3A3A3C")
+        val (dialog, card) = createStyledDialog()
+
+        val tvTitle = TextView(this).apply {
+            text = "คุณยังไม่ได้กดบันทึกตารางเรียน"
+            textSize = 20f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(titleColor)
+        }
+        val tvMsg = TextView(this).apply {
+            text = "คุณมีการเปลี่ยนแปลงทั้งหมด $pendingChangeCount รายการ ต้องการบันทึกและอัปเดตวิดเจ็ตก่อนออกจากหน้านี้ใช่ไหม?"
+            textSize = 15f
+            setTextColor(msgColor)
+            setPadding(0, dp(10), 0, dp(6))
+        }
+        card.addView(tvTitle)
+        card.addView(tvMsg)
+
+        val actions = buildDialogActionRow(
+            cancelText = "ละทิ้ง (ย้อนกลับ)",
+            confirmText = "บันทึกเลย",
+            isDestructive = false,
+            isDark = isDark,
+            onCancel = {
+                dialog.dismiss()
+                onDiscard()
+            },
+            onConfirm = {
+                dialog.dismiss()
+                onSaveNow()
+            }
+        )
+        card.addView(actions)
+        dialog.show()
     }
 
     private fun createStyledDialog(): Pair<Dialog, LinearLayout> {
@@ -497,7 +676,7 @@ class MainActivity : Activity() {
         return row
     }
 
-    private fun showOneUIClassEditorDialog(existing: ClassItem?, onSaved: () -> Unit) {
+    private fun showOneUIClassEditorDialog(existing: ClassItem?, onDone: (ClassItem) -> Unit) {
         val isDark = isSystemDark()
         val titleColor = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
         val labelColor = if (isDark) Color.parseColor("#AEAEB2") else Color.parseColor("#636366")
@@ -513,7 +692,6 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
         }
 
-        // Title
         val tvTitle = TextView(this).apply {
             text = if (existing == null) "เพิ่มรายวิชาใหม่" else "แก้ไขรายวิชา"
             textSize = 20f
@@ -522,7 +700,6 @@ class MainActivity : Activity() {
         }
         content.addView(tvTitle)
 
-        // Day Selector Header & 7 Day Pills
         var selectedDay = existing?.dayOfWeek ?: Calendar.MONDAY
         val tvDayHeader = TextView(this).apply {
             val fullDay = dayOptions.firstOrNull { it.first == selectedDay }?.third ?: "วันจันทร์"
@@ -571,7 +748,6 @@ class MainActivity : Activity() {
         refreshDayPills()
         content.addView(dayRow)
 
-        // Labeled Input Fields
         val (codeBox, etCode) = buildLabeledInputBox("รหัสวิชา", "เช่น CDM2403", existing?.code ?: "", isDark)
         val (nameBox, etName) = buildLabeledInputBox("ชื่อวิชา", "เช่น การสื่อสารเพื่อจัดการความสัมพันธ์", existing?.name ?: "", isDark)
         val (roomBox, etRoom) = buildLabeledInputBox("ห้องเรียน / ตึกเรียน", "เช่น SKB502", existing?.room ?: "", isDark)
@@ -580,7 +756,6 @@ class MainActivity : Activity() {
         content.addView(nameBox)
         content.addView(roomBox)
 
-        // 2-Column Time Picker Cards (Left: Start Time, Right: End Time)
         var startH = existing?.startHour ?: 9
         var startM = existing?.startMin ?: 30
         var endH = existing?.endHour ?: 11
@@ -597,7 +772,6 @@ class MainActivity : Activity() {
             }
         }
 
-        // Left Column: Start Time
         val leftTimeCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = makePillDrawable(pillUnselectedBg, 16)
@@ -629,7 +803,6 @@ class MainActivity : Activity() {
             }, startH, startM, true).show()
         }
 
-        // Right Column: End Time
         val rightTimeCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = makePillDrawable(pillUnselectedBg, 16)
@@ -665,10 +838,9 @@ class MainActivity : Activity() {
         timeRow.addView(rightTimeCard)
         content.addView(timeRow)
 
-        // Action Buttons
         val actions = buildDialogActionRow(
             cancelText = "ยกเลิก",
-            confirmText = "บันทึก",
+            confirmText = "ตกลง",
             isDestructive = false,
             isDark = isDark,
             onCancel = { dialog.dismiss() },
@@ -688,10 +860,8 @@ class MainActivity : Activity() {
                     endHour = endH,
                     endMin = endM
                 )
-                ScheduleRepository.upsertClass(this, item)
                 dialog.dismiss()
-                onSaved()
-                Toast.makeText(this, "บันทึกรายวิชาและอัปเดตวิดเจ็ตแล้ว", Toast.LENGTH_SHORT).show()
+                onDone(item)
             }
         )
         content.addView(actions)
@@ -701,7 +871,7 @@ class MainActivity : Activity() {
         dialog.show()
     }
 
-    private fun showOneUITermEditorDialog(onSaved: () -> Unit) {
+    private fun showOneUITermEditorDialog(currentTerm: String, onDone: (String) -> Unit) {
         val isDark = isSystemDark()
         val titleColor = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
         val (dialog, card) = createStyledDialog()
@@ -717,22 +887,21 @@ class MainActivity : Activity() {
         val (termBox, etTerm) = buildLabeledInputBox(
             label = "ชื่อภาคการศึกษา (แสดงมุมซ้ายล่างของวิดเจ็ต)",
             hintText = "เช่น ภาค 1/2570",
-            initialValue = ScheduleRepository.getTermLabel(this),
+            initialValue = currentTerm,
             isDark = isDark
         )
         card.addView(termBox)
 
         val actions = buildDialogActionRow(
             cancelText = "ยกเลิก",
-            confirmText = "บันทึก",
+            confirmText = "ตกลง",
             isDestructive = false,
             isDark = isDark,
             onCancel = { dialog.dismiss() },
             onConfirm = {
-                ScheduleRepository.setTermLabel(this, etTerm.text.toString())
+                val updated = etTerm.text.toString().trim().ifEmpty { "ตารางเรียน" }
                 dialog.dismiss()
-                onSaved()
-                Toast.makeText(this, "อัปเดตชื่อภาคแล้ว", Toast.LENGTH_SHORT).show()
+                onDone(updated)
             }
         )
         card.addView(actions)
@@ -796,8 +965,8 @@ class MainActivity : Activity() {
                     val json = JSONObject(body)
                     val tagName = json.optString("tag_name", "")
                     val latestVerNum = tagName.removePrefix("v").toDoubleOrNull() ?: 0.0
-                    val currentVerName = packageManager.getPackageInfo(packageName, 0).versionName ?: "5.1"
-                    val currentVerNum = currentVerName.toDoubleOrNull() ?: 5.1
+                    val currentVerName = packageManager.getPackageInfo(packageName, 0).versionName ?: "5.2"
+                    val currentVerNum = currentVerName.toDoubleOrNull() ?: 5.2
 
                     if (latestVerNum > currentVerNum) {
                         var apkDownloadUrl = json.optString("html_url", "https://github.com/polatae/schedule-widget-v3/releases/latest")
