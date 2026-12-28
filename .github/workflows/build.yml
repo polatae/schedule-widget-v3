@@ -37,10 +37,14 @@ jobs:
       - name: Publish GitHub Release (Direct APK)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4.4
-          name: ตารางเรียน One UI Widget v4.4
+          tag_name: v5.0
+          name: ตารางเรียน One UI Widget v5.0
           body: |
+            ### ใหม่ใน v5.0
+            - เพิ่ม / แก้ไข / ลบรายวิชา และเปลี่ยนชื่อภาคการศึกษาเองในแอปได้ 100% แบบออฟไลน์
+            - ระบบตรวจเช็กอัปเดตเวอร์ชันใหม่จาก GitHub Releases อัตโนมัติ
+
             ### วิธีติดตั้งและอัปเดต
-            1. กดดาวน์โหลดไฟล์ **`ScheduleWidget-v4.4-debug.apk`** ด้านล่างนี้ลงมือถือ Android
+            1. กดดาวน์โหลดไฟล์ **`ScheduleWidget-v5.0-debug.apk`** ด้านล่างนี้ลงมือถือ Android
             2. แตะเปิดไฟล์ที่ดาวน์โหลดเพื่อกด **ติดตั้ง (Install)** หรือ **อัปเดต (Update)** ทับเวอร์ชันเดิมได้ทันที
           files: app/build/outputs/apk/debug/*.apk
