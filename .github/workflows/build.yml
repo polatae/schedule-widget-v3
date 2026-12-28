@@ -37,30 +37,14 @@ jobs:
       - name: Publish GitHub Release (Direct APK)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1
-          name: คาบนี้ NowClass v1.0.1
+          tag_name: v1.0.2
+          name: คาบนี้ NowClass v1.0.2
           body: |
-            ### ใหม่ใน v1.0.1 (คาบนี้ • NowClass)
-            - **ปรับระบบเลขเวอร์ชันเป็นมาตรฐาน `Major.Minor.Patch` (`v1.0.1`):** ใช้เลข 3 หลัก (`หลัก.ฟีเจอร์ใหม่.แพตช์ย่อย`) อย่างเป็นระบบ
-            - **จัดระเบียบหน้าหลักและไอคอนตั้งค่า:**
-              - ตัดป้ายภาคเรียนออกจากส่วนหัว เหลือเฉพาะชื่อแอป **คาบนี้ (NowClass)** และเลขเวอร์ชัน **`v1.0.1`**
-              - เหลือ 2 แท็บหลัก (**ตกแต่งวิดเจ็ต** และ **ตารางเรียน**) และย้าย **ตั้งค่า (Settings)** ไปที่ปุ่มฟันเฟืองมุมขวาบน
-            - **ปรับระยะมุมวิดเจ็ต 4x2 และตัวพรีวิวสดให้ตรงกัน 100%:**
-              - เพิ่มระยะห่างขอบบน–ล่างของวิดเจ็ต 4x2 ไม่ให้ข้อความทั้ง 4 มุมชิดมุมโค้งมนจนเกินไป
-              - ปรับการ์ดพรีวิวสดในแอปให้แสดงกล่องห้องเรียนและจัดวาง 4 มุมเหมือนวิดเจ็ตจริงบนหน้าจอโฮม
+            ### ใหม่ใน v1.0.2 (คาบนี้ • NowClass)
+            - **ปรับหน้าแท็บตารางเรียนให้คลีนและโค้งมน:** ตัดคำอธิบายส่วนเกินออก เหลือเฉพาะป้ายภาคการศึกษา (เช่น **`ภาค 2/2569`**) คู่กับปุ่ม **แก้ไข** ในการ์ดขอบโค้งมนทรงเดียวกับรายการวิชาด้านล่าง
+            - **ปรับการ์ดในหน้าตั้งค่า (Settings) ให้ขอบโค้งมนทั้งหมด:** เพิ่มความโค้งมน (`22dp`) ให้กับพื้นหลังทุกการ์ดในหน้าตั้งค่า (ภาษา, สีธีมหลัก, สำรองข้อมูล, อัปเดตอัตโนมัติ และข้อมูลเวอร์ชัน) เพื่อความกลมกลืนสไตล์ One UI
 
-            ### วิธีติดตั้งและอัปเดต
-            1. กดดาวน์โหลดไฟล์ **`NowClass-v1.0.1-debug.apk`** ด้านล่างนี้ลงมือถือ Android
-            2. แตะเปิดไฟล์ที่ดาวน์โหลดเพื่อกด **ติดตั้ง (Install)** หรือ **อัปเดต (Update)** ทับเวอร์ชันเดิมได้ทันที
-
-            ---
-
-            ### What's New in v1.0.1 (NowClass)
-            - **Adopted `Major.Minor.Patch` Semantic Versioning (`v1.0.1`).**
-            - **Cleaner Main Header & Top-Right Settings Gear:** Simplified top header to **NowClass `v1.0.1`**, kept 2 primary tabs (**Widget Style** & **Schedule**), and moved **Settings** to the top-right gear button.
-            - **4x2 Widget Corner Padding & 1:1 Live Preview:** Added balanced top/bottom padding to prevent corner text from crowding the widget's rounded corners, and matched the in-app Live Preview card to the exact 4x2 widget layout.
-
-            ### Installation & Update
-            1. Download **`NowClass-v1.0.1-debug.apk`** from the **Assets** section below.
-            2. Open the downloaded file on your Android device and tap **Install** (or **Update** over your existing version).
+            ### วิธีอัปเดต
+            1. ดาวน์โหลดไฟล์ **`NowClass-v1.0.2-debug.apk`** ด้านล่าง (หรือกดอัปเดตผ่านแบนเนอร์ในแอป)
+            2. แตะเปิดไฟล์เพื่อติดตั้งทับเวอร์ชันเดิมได้ทันทีโดยข้อมูลตารางเรียนไม่หาย
           files: app/build/outputs/apk/debug/*.apk
