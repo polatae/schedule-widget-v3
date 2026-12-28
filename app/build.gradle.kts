@@ -16,20 +16,17 @@ android {
     }
 
     signingConfigs {
-        getByName("debug") {
-            val keystoreFile = file("persistent-debug.jks")
-            if (keystoreFile.exists()) {
-                storeFile = keystoreFile
-                storePassword = "android"
-                keyAlias = "androiddebugkey"
-                keyPassword = "android"
-            }
+        create("persistentDebug") {
+            storeFile = file("persistent-debug.jks")
+            storePassword = "polatae_schedule_password"
+            keyAlias = "polatae_key"
+            keyPassword = "polatae_schedule_password"
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("persistentDebug")
         }
         release {
             isMinifyEnabled = false
