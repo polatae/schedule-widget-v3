@@ -224,8 +224,7 @@ class MainActivity : Activity() {
 
             if (totalCount == 0) {
                 val emptyTv = TextView(this).apply {
-                    text = "ยังไม่มีรายวิชาในตาราง
-กดปุ่ม '+ เพิ่มรายวิชาใหม่' ด้านบนได้เลย"
+                    text = "ยังไม่มีรายวิชาในตาราง กดปุ่ม '+ เพิ่มรายวิชาใหม่' ด้านบนได้เลย"
                     gravity = Gravity.CENTER
                     textSize = 14f
                     alpha = 0.65f
