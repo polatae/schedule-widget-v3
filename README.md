@@ -5,11 +5,11 @@
 ## 📥 วิธีดาวน์โหลดและติดตั้ง (ไม่ต้องแตกไฟล์ ZIP)
 
 1. กดเข้าไปที่หน้า **[ดาวน์โหลดเวอร์ชันล่าสุด (Latest Release)](https://github.com/polatae/schedule-widget-v3/releases/latest)**
-2. เลื่อนลงมาที่หัวข้อ **Assets** แล้วกดดาวน์โหลดไฟล์ **`NowClass-v5.5-debug.apk`** ลงในมือถือ
+2. เลื่อนลงมาที่หัวข้อ **Assets** แล้วกดดาวน์โหลดไฟล์ **`xxxxxxxxxxxxxx`** ลงในมือถือ
 3. เปิดไฟล์ที่ดาวน์โหลดแล้วกด **ติดตั้ง (Install)** (หากมีเวอร์ชันเก่าอยู่แล้ว สามารถกด **อัปเดต (Update)** ทับได้ทันที)
 4. กดค้างที่หน้าจอโฮม > เลือก **วิดเจ็ต (Widgets)** > ค้นหา **คาบนี้** (มีให้เลือกทั้งขนาด 4x2 และ 4x1)
 
-## ✨ ฟีเจอร์หลัก (v5.5)
+## ✨ ฟีเจอร์หลัก (v1.0.1)
 - **จัดการตารางเรียนแบบ Batch Draft & Import/Export (100% Offline):** เพิ่ม แก้ไข ลบหลายรายวิชาต่อเนื่องกันได้ก่อน แล้วกดบันทึกและอัปเดตวิดเจ็ตทีเดียวในคลิกเดียว พร้อมระบบส่งออก/นำเข้าไฟล์สำรอง `.json`
 - **Smart Adaptive 3-in-1 (ขนาด 4x2):** ปรับหน้าตาอัตโนมัติตามจำนวนคาบเรียนของวันนั้น
   - **วันที่มี 1 คาบ:** แสดงชื่อวิชาเต็มพร้อมป้ายห้องเรียนขนาดใหญ่ เวลาเรียน และแถบความคืบหน้า (Progress Bar)
@@ -26,11 +26,11 @@ An Android class schedule widget inspired by Samsung One UI, featuring 100% offl
 ## 📥 How to Download & Install (No ZIP Extraction Needed)
 
 1. Go to the **[Latest Release Page](https://github.com/polatae/schedule-widget-v3/releases/latest)**.
-2. Scroll down to **Assets** and tap **`NowClass-v5.5-debug.apk`** to download it to your Android device.
+2. Scroll down to **Assets** and tap **`xxxxxxxxxxxxxxxxxxxxx`** to download it to your Android device.
 3. Open the downloaded APK and tap **Install** (or **Update** directly over an existing version).
 4. Long-press your Home Screen > select **Widgets** > search for **คาบนี้** (available in both 4x2 and 4x1 sizes).
 
-## ✨ Key Features (v5.5)
+## ✨ Key Features (v1.0.1)
 - **Batch Draft Schedule Manager & Import/Export (100% Offline):** Add, edit, or delete multiple classes continuously before committing all changes in a single tap, plus `.json` file backup and restore.
 - **Smart Adaptive 3-in-1 (4x2 Widget):** Automatically switches layouts depending on how many classes you have today:
   - **1 Class:** Displays the full subject title, large classroom badge, class hours, and a live progress bar.
