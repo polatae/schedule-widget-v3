@@ -262,12 +262,19 @@ class MainActivity : Activity() {
         val btnSave = findViewById<TextView>(R.id.btn_save)
         val tvColorName = findViewById<TextView>(R.id.tv_selected_color_name)
 
+        val cardTermHeader = findViewById<LinearLayout>(R.id.card_term_header)
         val btnAddClass = findViewById<TextView>(R.id.btn_add_class)
         val btnEditTerm = findViewById<TextView>(R.id.btn_edit_term)
         val btnDiscardChanges = findViewById<TextView>(R.id.btn_discard_changes)
         val btnCommitSchedule = findViewById<TextView>(R.id.btn_commit_schedule)
 
-        // Settings Controls
+        // Settings Cards & Controls
+        val cardSetLang = findViewById<LinearLayout>(R.id.card_set_lang)
+        val cardSetAccent = findViewById<LinearLayout>(R.id.card_set_accent)
+        val cardSetBackup = findViewById<LinearLayout>(R.id.card_set_backup)
+        val cardSetUpdate = findViewById<LinearLayout>(R.id.card_set_update)
+        val cardSetAbout = findViewById<LinearLayout>(R.id.card_set_about)
+
         val btnLangTh = findViewById<TextView>(R.id.btn_lang_th)
         val btnLangEn = findViewById<TextView>(R.id.btn_lang_en)
         val appSwatchBlue = findViewById<View>(R.id.app_swatch_blue)
@@ -321,8 +328,7 @@ class MainActivity : Activity() {
             btnOpGlass.text = if (en) "Glass 50%" else "ใส 50%"
             btnSave.text = if (en) "Save & Update Widget" else "บันทึกและอัปเดตวิดเจ็ต"
 
-            findViewById<TextView>(R.id.lbl_term_caption).text = if (en) "Semester Label (Bottom-left)" else "ป้ายภาคการศึกษา (มุมซ้ายล่าง)"
-            btnEditTerm.text = if (en) "Edit Label" else "แก้ไขชื่อภาค"
+            btnEditTerm.text = if (en) "Edit" else "แก้ไข"
             btnAddClass.text = if (en) "+ Add New Class" else "+ เพิ่มรายวิชาใหม่"
 
             findViewById<TextView>(R.id.lbl_set_lang_title).text = if (en) "App & Widget Language" else "ภาษาของแอปและวิดเจ็ต"
@@ -341,7 +347,7 @@ class MainActivity : Activity() {
             btnUpdOff.text = if (en) "Off" else "ปิด"
             btnCheckUpdateNow.text = if (en) "Check for Updates Now" else "ตรวจสอบอัปเดตตอนนี้"
 
-            findViewById<TextView>(R.id.lbl_set_about_title).text = "คาบนี้ • NowClass v1.0.1"
+            findViewById<TextView>(R.id.lbl_set_about_title).text = "คาบนี้ • NowClass v1.0.2"
             findViewById<TextView>(R.id.lbl_set_about_sub).text = if (en) {
                 "Next (v1.1.0): Pre-class Push Notifications with customizable multi-interval reminders."
             } else {
@@ -402,7 +408,7 @@ class MainActivity : Activity() {
         fun refreshHeaderAndPreview() {
             val en = isEn()
             val savedTerm = ScheduleRepository.getTermLabel(this)
-            findViewById<TextView>(R.id.tv_app_header_sub).text = "v1.0.1"
+            findViewById<TextView>(R.id.tv_app_header_sub).text = "v1.0.2"
             findViewById<TextView>(R.id.tv_current_term_display).text =
                 if (draftTermLabel != savedTerm) "$draftTermLabel (${if (en) "Edited" else "แก้ไขแล้ว"})" else draftTermLabel
 
@@ -657,6 +663,7 @@ class MainActivity : Activity() {
 
             val colors = ThemeHelper.resolveColors(this)
             val appAccent = AppSettings.resolveAppAccentColor(this)
+            val subtleCardFill = Color.parseColor("#1A8E8E93")
             val inactivePillFill = Color.parseColor("#248E8E93")
             val en = isEn()
             val isSettingsOpen = (activeTab == "settings")
@@ -728,8 +735,18 @@ class MainActivity : Activity() {
             }
 
             btnSave.background = makePillDrawable(appAccent, 26)
+
+            // Apply Rounded Card Backgrounds to Term Header & All Settings Cards (22dp radius)
+            cardTermHeader.background = makePillDrawable(subtleCardFill, 22)
             btnAddClass.background = makePillDrawable(appAccent, 25)
             btnEditTerm.background = makePillDrawable(inactivePillFill, 18)
+            btnEditTerm.setTextColor(appAccent)
+
+            cardSetLang.background = makePillDrawable(subtleCardFill, 22)
+            cardSetAccent.background = makePillDrawable(subtleCardFill, 22)
+            cardSetBackup.background = makePillDrawable(subtleCardFill, 22)
+            cardSetUpdate.background = makePillDrawable(subtleCardFill, 22)
+            cardSetAbout.background = makePillDrawable(subtleCardFill, 22)
 
             // Settings Tab Visuals
             btnLangTh.background = makePillDrawable(if (!en) appAccent else inactivePillFill, 18)
@@ -1381,7 +1398,7 @@ class MainActivity : Activity() {
         card.addView(tvTitle)
 
         val (termBox, etTerm) = buildLabeledInputBox(
-            label = if (en) "Semester Label (Shown bottom-left on widget)" else "ชื่อภาคการศึกษา (แสดงมุมซ้ายล่างของวิดเจ็ต)",
+            label = if (en) "Semester Label" else "ชื่อภาคการศึกษา",
             hintText = if (en) "e.g. Term 1/2027" else "เช่น ภาค 1/2570",
             initialValue = currentTerm,
             isDark = isDark
@@ -1499,7 +1516,7 @@ class MainActivity : Activity() {
                     val body = conn.inputStream.bufferedReader().readText()
                     val json = JSONObject(body)
                     val tagName = json.optString("tag_name", "")
-                    val currentVerName = packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.1"
+                    val currentVerName = packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.2"
 
                     if (isVersionNewer(tagName, currentVerName)) {
                         var apkDownloadUrl = json.optString("html_url", "https://github.com/polatae/schedule-widget-v3/releases/latest")
@@ -1521,6 +1538,7 @@ class MainActivity : Activity() {
                             val tvSub = findViewById<TextView>(R.id.tv_update_sub)
                             val btnDownload = findViewById<TextView>(R.id.btn_download_update)
 
+                            banner.background = makePillDrawable(Color.parseColor("#262B7DE9"), 20)
                             tvTitle.text = if (en) "New Version ($tagName) Available!" else "พบเวอร์ชันใหม่ ($tagName) บน GitHub!"
                             tvTitle.setTextColor(appAccent)
                             tvSub.text = if (en) "Tap to download the latest APK" else "แตะเพื่อดาวน์โหลดไฟล์ APK ล่าสุด"

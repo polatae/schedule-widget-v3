@@ -47,7 +47,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:alpha="0.65"
-                        android:text="v1.0.1"
+                        android:text="v1.0.2"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -494,47 +494,36 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
+                <!-- Clean Rounded Term Pill Card (Shows only "ภาค 2/2569" + Edit button) -->
                 <LinearLayout
+                    android:id="@+id/card_term_header"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:background="#1A8E8E93"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:padding="16dp">
+                    android:paddingStart="18dp"
+                    android:paddingTop="14dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="14dp">
 
-                    <LinearLayout
+                    <TextView
+                        android:id="@+id/tv_current_term_display"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/lbl_term_caption"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:alpha="0.65"
-                            android:text="ป้ายภาคการศึกษา (มุมซ้ายล่าง)"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:id="@+id/tv_current_term_display"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="ภาค 2/2569"
-                            android:textSize="17sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
+                        android:text="ภาค 2/2569"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/btn_edit_term"
                         android:layout_width="wrap_content"
-                        android:layout_height="38dp"
+                        android:layout_height="36dp"
                         android:gravity="center"
                         android:paddingStart="16dp"
                         android:paddingEnd="16dp"
-                        android:text="แก้ไขชื่อภาค"
+                        android:text="แก้ไข"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -581,10 +570,10 @@
 
                 <!-- Card 1: Language -->
                 <LinearLayout
+                    android:id="@+id/card_set_lang"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:background="#1A8E8E93"
                     android:orientation="vertical"
                     android:padding="16dp">
 
@@ -638,10 +627,10 @@
 
                 <!-- Card 2: App Accent Theme Color -->
                 <LinearLayout
+                    android:id="@+id/card_set_accent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:background="#1A8E8E93"
                     android:orientation="vertical"
                     android:padding="16dp">
 
@@ -719,10 +708,10 @@
 
                 <!-- Card 3: Backup & Restore (Import / Export) -->
                 <LinearLayout
+                    android:id="@+id/card_set_backup"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:background="#1A8E8E93"
                     android:orientation="vertical"
                     android:padding="16dp">
 
@@ -777,10 +766,10 @@
 
                 <!-- Card 4: Auto Update Settings -->
                 <LinearLayout
+                    android:id="@+id/card_set_update"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:background="#1A8E8E93"
                     android:orientation="vertical"
                     android:padding="16dp">
 
@@ -854,10 +843,10 @@
 
                 <!-- Card 5: App Roadmap & Version -->
                 <LinearLayout
+                    android:id="@+id/card_set_about"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:background="#1A8E8E93"
                     android:orientation="vertical"
                     android:padding="16dp">
 
@@ -865,7 +854,7 @@
                         android:id="@+id/lbl_set_about_title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="คาบนี้ • NowClass v1.0.1"
+                        android:text="คาบนี้ • NowClass v1.0.2"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
