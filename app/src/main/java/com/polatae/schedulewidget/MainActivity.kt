@@ -24,6 +24,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -46,6 +49,10 @@ class MainActivity : Activity() {
     private var draftTermLabel: String = "ภาค 2/2569"
     private var pendingChangeCount: Int = 0
     private var modifiedIds: MutableSet<String> = mutableSetOf()
+
+    private var topSystemInsetPx: Int = 0
+    private var bottomSystemInsetPx: Int = 0
+    private var uiRefreshCallback: (() -> Unit)? = null
 
     private val dayCodes = listOf(
         Calendar.MONDAY,
@@ -162,10 +169,14 @@ class MainActivity : Activity() {
                     modifiedIds = importedList.map { it.id }.toMutableSet()
                     pendingChangeCount = importedList.size.coerceAtLeast(1)
                     activeTab = "schedule"
-                    recreate()
+
+                    // Refresh UI directly without calling recreate() so staged draft stays intact
+                    uiRefreshCallback?.invoke()
+                    findViewById<ScrollView>(R.id.main_scroll_view).smoothScrollTo(0, 0)
+
                     Toast.makeText(
                         this,
-                        if (isEn()) "Imported ${importedList.size} classes! Tap Save to apply." else "นำเข้าสำเร็จ ${importedList.size} วิชา! กดบันทึกเพื่ออัปเดตวิดเจ็ต",
+                        if (isEn()) "Imported ${importedList.size} classes! Tap Save below to apply." else "นำเข้าสำเร็จ ${importedList.size} วิชา! กดบันทึกด้านล่างเพื่ออัปเดตวิดเจ็ต",
                         Toast.LENGTH_LONG
                     ).show()
                 } else {
@@ -187,7 +198,27 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Full Edge-to-Edge across Infinity-U notch & navigation bar
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.isAppearanceLightStatusBars = !isSystemDark()
+        insetsController.isAppearanceLightNavigationBars = !isSystemDark()
+
         setContentView(R.layout.activity_main)
+
+        val rootView = findViewById<View>(android.R.id.content)
+        ViewCompat.setOnApplyWindowInsetsListener(rootView) { _, windowInsets ->
+            val sysBars = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            topSystemInsetPx = sysBars.top
+            bottomSystemInsetPx = sysBars.bottom
+            uiRefreshCallback?.invoke()
+            windowInsets
+        }
 
         currentMode = ThemeHelper.getMode(this)
         currentAccent = ThemeHelper.getAccent(this)
@@ -309,6 +340,9 @@ class MainActivity : Activity() {
             val scrollContent = findViewById<LinearLayout>(R.id.main_scroll_content)
             val appAccent = AppSettings.resolveAppAccentColor(this)
 
+            val topPad = topSystemInsetPx + dp(14)
+            val baseBottomPad = bottomSystemInsetPx + dp(28)
+
             if (pendingChangeCount > 0 && activeTab == "schedule") {
                 val isDark = isSystemDark()
                 val floatingBg = if (isDark) Color.parseColor("#F526231C") else Color.parseColor("#F7FFFBF0")
@@ -334,11 +368,16 @@ class MainActivity : Activity() {
                 btnDiscardChanges.setTextColor(discardFg)
                 btnCommitSchedule.background = makePillDrawable(appAccent, 18)
 
+                // Lift floating card above system navigation bar
+                val lp = cardUnsaved.layoutParams as android.widget.RelativeLayout.LayoutParams
+                lp.setMargins(dp(14), dp(14), dp(14), bottomSystemInsetPx + dp(14))
+                cardUnsaved.layoutParams = lp
+
                 cardUnsaved.visibility = View.VISIBLE
-                scrollContent.setPadding(dp(20), dp(20), dp(20), dp(148))
+                scrollContent.setPadding(dp(20), topPad, dp(20), bottomSystemInsetPx + dp(148))
             } else {
                 cardUnsaved.visibility = View.GONE
-                scrollContent.setPadding(dp(20), dp(20), dp(20), dp(28))
+                scrollContent.setPadding(dp(20), topPad, dp(20), baseBottomPad)
             }
         }
 
@@ -501,7 +540,6 @@ class MainActivity : Activity() {
                 }
             }
 
-            // Rich Interactive Empty State Card (No default preset reset)
             if (totalCount == 0) {
                 val emptyCard = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
@@ -695,6 +733,8 @@ class MainActivity : Activity() {
                 renderScheduleList()
             }
         }
+
+        uiRefreshCallback = { refreshUI() }
 
         fun commitAllStagedChanges() {
             ScheduleRepository.commitBatchChanges(this, draftClasses, draftTermLabel)
