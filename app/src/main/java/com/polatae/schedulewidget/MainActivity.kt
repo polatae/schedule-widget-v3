@@ -273,9 +273,9 @@ class MainActivity : Activity() {
                             marginStart = dp(6)
                         }
                         setOnClickListener {
-                            showOneUIConfirmDialog(
-                                title = "ลบรายวิชา (ชั่วคราว)",
-                                message = "ต้องการนำ ${cls.code} ${cls.name} ออกจากรายการใช่ไหม? (จะอัปเดตวิดเจ็ตเมื่อกดบันทึก)",
+                            showCenterConfirmDialog(
+                                title = "ลบรายวิชา",
+                                message = "ต้องการนำ ${cls.code} ${cls.name} ออกจากตารางเรียนใช่ไหม?",
                                 confirmText = "นำออก",
                                 isDestructive = true
                             ) {
@@ -447,19 +447,14 @@ class MainActivity : Activity() {
             }
         }
 
+        // One-tap Save & Update Widget (No redundant confirmation pop-up)
         btnCommitSchedule.setOnClickListener {
-            showOneUIConfirmDialog(
-                title = "ยืนยันการบันทึกตารางเรียน",
-                message = "คุณมีการเปลี่ยนแปลงทั้งหมด $pendingChangeCount รายการ ต้องการบันทึกและอัปเดตวิดเจ็ตบนหน้าจอโฮมใช่ไหม?",
-                confirmText = "บันทึกและอัปเดต",
-                isDestructive = false
-            ) {
-                commitAllStagedChanges()
-            }
+            commitAllStagedChanges()
         }
 
+        // Discard All keeps center confirmation pop-up to prevent accidental loss
         btnDiscardChanges.setOnClickListener {
-            showOneUIConfirmDialog(
+            showCenterConfirmDialog(
                 title = "ย้อนกลับทั้งหมด",
                 message = "ต้องการยกเลิกการเปลี่ยนแปลงทั้ง $pendingChangeCount รายการ และกลับไปใช้ข้อมูลล่าสุดที่บันทึกไว้ใช่ไหม?",
                 confirmText = "ย้อนกลับ",
@@ -474,9 +469,9 @@ class MainActivity : Activity() {
         }
 
         btnResetSchedule.setOnClickListener {
-            showOneUIConfirmDialog(
+            showCenterConfirmDialog(
                 title = "รีเซ็ตเป็นตารางเริ่มต้น",
-                message = "ต้องการดึงรายวิชาภาค 2/2569 เริ่มต้นกลับมาใส่ในรายการใช่ไหม? (ต้องกดบันทึกด้านล่างเพื่ออัปเดตวิดเจ็ต)",
+                message = "ต้องการดึงรายวิชาภาค 2/2569 เริ่มต้นกลับมาใส่ในรายการใช่ไหม?",
                 confirmText = "ดึงค่าเริ่มต้น",
                 isDestructive = true
             ) {
@@ -517,11 +512,11 @@ class MainActivity : Activity() {
         val isDark = isSystemDark()
         val titleColor = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
         val msgColor = if (isDark) Color.parseColor("#D1D1D6") else Color.parseColor("#3A3A3C")
-        val (dialog, card) = createStyledDialog()
+        val (dialog, card) = createStyledDialog(Gravity.CENTER)
 
         val tvTitle = TextView(this).apply {
             text = "คุณยังไม่ได้กดบันทึกตารางเรียน"
-            textSize = 20f
+            textSize = 19f
             setTypeface(null, Typeface.BOLD)
             setTextColor(titleColor)
         }
@@ -552,7 +547,7 @@ class MainActivity : Activity() {
         dialog.show()
     }
 
-    private fun createStyledDialog(): Pair<Dialog, LinearLayout> {
+    private fun createStyledDialog(gravity: Int = Gravity.BOTTOM): Pair<Dialog, LinearLayout> {
         val isDark = isSystemDark()
         val sheetBg = if (isDark) Color.parseColor("#1C1C1E") else Color.parseColor("#FFFFFF")
 
@@ -561,7 +556,8 @@ class MainActivity : Activity() {
 
         val outerWrapper = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(16))
+            val horizPad = if (gravity == Gravity.CENTER) dp(24) else dp(16)
+            setPadding(horizPad, dp(16), horizPad, dp(16))
         }
 
         val card = LinearLayout(this).apply {
@@ -575,7 +571,7 @@ class MainActivity : Activity() {
         dialog.window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
-            setGravity(Gravity.BOTTOM)
+            setGravity(gravity)
         }
         return Pair(dialog, card)
     }
@@ -687,7 +683,7 @@ class MainActivity : Activity() {
         val pillUnselectedBg = if (isDark) Color.parseColor("#2C2C2E") else Color.parseColor("#F2F2F7")
         val pillSelectedBg = Color.parseColor("#2B7DE9")
 
-        val (dialog, card) = createStyledDialog()
+        val (dialog, card) = createStyledDialog(Gravity.BOTTOM)
 
         val scroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
@@ -878,7 +874,7 @@ class MainActivity : Activity() {
     private fun showOneUITermEditorDialog(currentTerm: String, onDone: (String) -> Unit) {
         val isDark = isSystemDark()
         val titleColor = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
-        val (dialog, card) = createStyledDialog()
+        val (dialog, card) = createStyledDialog(Gravity.BOTTOM)
 
         val tvTitle = TextView(this).apply {
             text = "แก้ไขชื่อภาคการศึกษา"
@@ -912,7 +908,7 @@ class MainActivity : Activity() {
         dialog.show()
     }
 
-    private fun showOneUIConfirmDialog(
+    private fun showCenterConfirmDialog(
         title: String,
         message: String,
         confirmText: String,
@@ -922,11 +918,11 @@ class MainActivity : Activity() {
         val isDark = isSystemDark()
         val titleColor = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
         val msgColor = if (isDark) Color.parseColor("#D1D1D6") else Color.parseColor("#3A3A3C")
-        val (dialog, card) = createStyledDialog()
+        val (dialog, card) = createStyledDialog(Gravity.CENTER)
 
         val tvTitle = TextView(this).apply {
             text = title
-            textSize = 20f
+            textSize = 19f
             setTypeface(null, Typeface.BOLD)
             setTextColor(titleColor)
         }
@@ -969,8 +965,8 @@ class MainActivity : Activity() {
                     val json = JSONObject(body)
                     val tagName = json.optString("tag_name", "")
                     val latestVerNum = tagName.removePrefix("v").toDoubleOrNull() ?: 0.0
-                    val currentVerName = packageManager.getPackageInfo(packageName, 0).versionName ?: "5.3"
-                    val currentVerNum = currentVerName.toDoubleOrNull() ?: 5.3
+                    val currentVerName = packageManager.getPackageInfo(packageName, 0).versionName ?: "5.4"
+                    val currentVerNum = currentVerName.toDoubleOrNull() ?: 5.4
 
                     if (latestVerNum > currentVerNum) {
                         var apkDownloadUrl = json.optString("html_url", "https://github.com/polatae/schedule-widget-v3/releases/latest")

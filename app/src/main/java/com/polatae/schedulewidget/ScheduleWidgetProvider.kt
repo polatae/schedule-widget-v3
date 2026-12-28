@@ -7,6 +7,8 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
@@ -176,23 +178,38 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.layout_mode_split, View.GONE)
                     views.setViewVisibility(R.id.layout_mode_agenda, View.VISIBLE)
 
+                    val rowIds = listOf(R.id.row_agenda_1, R.id.row_agenda_2, R.id.row_agenda_3)
                     val titleIds = listOf(R.id.tv_agenda_1_title, R.id.tv_agenda_2_title, R.id.tv_agenda_3_title)
                     val roomIds = listOf(R.id.tv_agenda_1_room, R.id.tv_agenda_2_room, R.id.tv_agenda_3_room)
                     val dotIds = listOf(R.id.tv_agenda_1_dot, R.id.tv_agenda_2_dot, R.id.tv_agenda_3_dot)
                     val timeIds = listOf(R.id.tv_agenda_1_time, R.id.tv_agenda_2_time, R.id.tv_agenda_3_time)
+
                     val focusIdx = if (activeIndex != -1) activeIndex else nextIndex
 
-                    val startIdx = if (todayClasses.size > 3 && focusIdx > 1) {
-                        (focusIdx - 1).coerceAtMost(todayClasses.size - 3)
+                    // Dynamic 3-row Spotlight Window:
+                    // - If focusIdx == 0 (1st class): Row 1 = Class 1 (HERO), Row 2 = Class 2 (Medium), Row 3 = Class 3 (Faded)
+                    // - If focusIdx > 0 (Middle or Last class): Row 1 = Previous Class (Small/Faded), Row 2 = Current Class (HERO), Row 3 = Next Class (or hidden if last class)
+                    val slots: List<Int?> = if (focusIdx == 0) {
+                        listOf(0, 1, 2)
                     } else {
-                        0
+                        val prevIdx = focusIdx - 1
+                        val nextAfterIdx = if (focusIdx + 1 < todayClasses.size) focusIdx + 1 else null
+                        listOf(prevIdx, focusIdx, nextAfterIdx)
                     }
 
                     for (row in 0 until 3) {
-                        val idx = startIdx + row
-                        val item = todayClasses[idx]
+                        val itemIdx = slots[row]
+                        if (itemIdx == null || itemIdx >= todayClasses.size) {
+                            views.setViewVisibility(rowIds[row], View.GONE)
+                            continue
+                        }
+                        views.setViewVisibility(rowIds[row], View.VISIBLE)
+
+                        val item = todayClasses[itemIdx]
                         val isPast = currentMins >= item.endMinutes()
-                        val isFocus = (idx == focusIdx)
+                        val isFocus = (itemIdx == focusIdx)
+                        val isThirdFaded = (focusIdx == 0 && row == 2)
+
                         val marker = when {
                             isFocus -> "●"
                             isPast -> "✓"
@@ -203,14 +220,30 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                         views.setTextViewText(dotIds[row], "•")
                         views.setTextViewText(timeIds[row], item.shortRangeStr())
 
+                        // Dynamic Font Sizing: Hero = 15.5sp, Normal = 12.5sp, Past/Faded = 11.5sp
+                        val titleSp = when {
+                            isFocus -> 15.5f
+                            isPast || isThirdFaded -> 11.5f
+                            else -> 12.5f
+                        }
+                        val metaSp = when {
+                            isFocus -> 12.5f
+                            isPast || isThirdFaded -> 11f
+                            else -> 11.5f
+                        }
+                        views.setTextViewTextSize(titleIds[row], TypedValue.COMPLEX_UNIT_SP, titleSp)
+                        views.setTextViewTextSize(roomIds[row], TypedValue.COMPLEX_UNIT_SP, metaSp)
+                        views.setTextViewTextSize(dotIds[row], TypedValue.COMPLEX_UNIT_SP, metaSp)
+                        views.setTextViewTextSize(timeIds[row], TypedValue.COMPLEX_UNIT_SP, metaSp)
+
                         val rowColor = when {
                             isFocus -> theme.accentColor
-                            isPast -> theme.mutedTextColor
+                            isPast || isThirdFaded -> theme.mutedTextColor
                             else -> theme.titleColor
                         }
                         val subColor = when {
                             isFocus -> theme.accentColor
-                            isPast -> theme.mutedTextColor
+                            isPast || isThirdFaded -> theme.mutedTextColor
                             else -> theme.subTextColor
                         }
                         views.setTextColor(titleIds[row], rowColor)

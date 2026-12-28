@@ -37,30 +37,26 @@ jobs:
       - name: Publish GitHub Release (Direct APK)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.3
-          name: ตารางเรียน Schedule Widget v5.3
+          tag_name: v5.4
+          name: ตารางเรียน Schedule Widget v5.4
           body: |
-            ### ใหม่ใน v5.3
-            - เพิ่มไอคอนแอปแบบใหม่ (Adaptive App Icon) แทนไอคอนหุ่น Android เดิม
-            - ปรับวิดเจ็ต 4x2 โหมด 3 คาบ: แสดงเวลาครบช่วง (เริ่ม–เลิก), ขยายฟอนต์ใหญ่ขึ้น และจัดแนวจุดคั่นระหว่างห้องเรียนกับเวลาให้ตรงกันทุกบรรทัด
-            - ปรับวิดเจ็ต 4x2 โหมด 2 คาบ: เน้นขนาดฟอนต์คอลัมน์ซ้าย (คาบถัดไป) ให้เด่นชัดกว่าคอลัมน์ขวา
-            - ย้ายแถบแจ้งเตือน "มีการเปลี่ยนแปลงที่ยังไม่บันทึก" เป็น Sticky Floating Bar ลอยติดขอบล่างหน้าจอตลอดเวลาที่เลื่อน
-            - แก้ระยะขอบ Scrollbar ด้านขวาให้ชิดขอบจอ ไม่ทับปุ่มลบ
+            ### ใหม่ใน v5.4
+            - ปรับเลย์เอาต์วิดเจ็ต 4x2 โหมด 3 คาบขึ้นไป: ขยายขนาดฟอนต์คาบที่กำลังเรียน/คาบถัดไปให้ใหญ่เด่นที่สุด และเลื่อนตำแหน่งโฟกัสตามช่วงเวลาจริง (คาบแรกเด่นบนสุด, คาบกลางและคาบสุดท้ายเด่นตรงกลาง)
+            - ปรับวิดเจ็ต 4x2 โหมด 2 คาบ และลดช่องว่างขอบบน–ล่าง: ขยายคอลัมน์ซ้าย (คาบถัดไป) ให้เด่นชัดเจนยิ่งขึ้น
+            - ปรับปรุง UX การแก้ไขและลบรายวิชา: แสดง Pop-up ยืนยันการลบกลางหน้าจอ และกดบันทึกบนแถบลอยด้านล่างเพื่ออัปเดตวิดเจ็ตได้ทันทีในคลิกเดียว
 
             ### วิธีติดตั้งและอัปเดต
-            1. กดดาวน์โหลดไฟล์ **`ScheduleWidget-v5.3-debug.apk`** ด้านล่างนี้ลงมือถือ Android
+            1. กดดาวน์โหลดไฟล์ **`ScheduleWidget-v5.4-debug.apk`** ด้านล่างนี้ลงมือถือ Android
             2. แตะเปิดไฟล์ที่ดาวน์โหลดเพื่อกด **ติดตั้ง (Install)** หรือ **อัปเดต (Update)** ทับเวอร์ชันเดิมได้ทันที
 
             ---
 
-            ### What's New in v5.3
-            - Added a custom Adaptive App Icon replacing the default Android robot icon.
-            - Improved 4x2 Widget (3+ Classes mode): Added full start–end time ranges, increased font sizes, and aligned the dot separator between rooms and times across all rows.
-            - Improved 4x2 Widget (2 Classes mode): Enlarged the left column (Next/Current class) to stand out clearly from the right column.
-            - Converted the unsaved changes alert into a sticky floating bar pinned to the bottom of the screen while scrolling.
-            - Fixed right-side scrollbar padding so it sits flush against the screen edge without overlapping delete buttons.
+            ### What's New in v5.4
+            - Upgraded 4x2 Widget (3+ Classes mode): Enlarged the active/upcoming class font size and dynamically positioned the spotlight row based on time progression (top row for the 1st class, center spotlight for subsequent and final classes).
+            - Upgraded 4x2 Widget (2 Classes mode) & tightened header/footer padding: Expanded the left primary column for better readability.
+            - Streamlined Edit/Delete UX: Centered the delete confirmation dialog and made the floating "Save & Update Widget" button apply changes immediately in a single tap.
 
             ### Installation & Update
-            1. Download **`ScheduleWidget-v5.3-debug.apk`** from the **Assets** section below.
+            1. Download **`ScheduleWidget-v5.4-debug.apk`** from the **Assets** section below.
             2. Open the downloaded file on your Android device and tap **Install** (or **Update** over your existing version).
           files: app/build/outputs/apk/debug/*.apk
