@@ -11,27 +11,29 @@ android {
         applicationId = "com.polatae.schedulewidget"
         minSdk = 26
         targetSdk = 34
-        versionCode = 16
-        versionName = "5.5"
-        setProperty("archivesBaseName", "NowClass-v$versionName")
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     signingConfigs {
-        create("persistentDebug") {
-            storeFile = file("persistent-debug.jks")
-            storePassword = "polatae_schedule_password"
-            keyAlias = "polatae_key"
-            keyPassword = "polatae_schedule_password"
+        getByName("debug") {
+            val keystoreFile = file("persistent-debug.jks")
+            if (keystoreFile.exists()) {
+                storeFile = keystoreFile
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
     }
 
     buildTypes {
-        getByName("debug") {
-            signingConfig = signingConfigs.getByName("persistentDebug")
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
         }
-        getByName("release") {
+        release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("persistentDebug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
@@ -39,6 +41,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
     kotlinOptions {
         jvmTarget = "17"
     }

@@ -44,6 +44,7 @@ class MainActivity : Activity() {
     private var currentAccent = "gold"
     private var currentOpacity = "solid"
     private var activeTab = "theme"
+    private var lastMainTab = "theme"
 
     private var draftClasses: MutableList<ClassItem> = mutableListOf()
     private var draftTermLabel: String = "ภาค 2/2569"
@@ -110,6 +111,16 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun makeCircleDrawable(fillColor: Int, strokeColor: Int? = null, strokeWidthDp: Int = 1): GradientDrawable {
+        return GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(fillColor)
+            if (strokeColor != null) {
+                setStroke(dp(strokeWidthDp), strokeColor)
+            }
+        }
+    }
+
     private fun loadSavedIntoDraft() {
         draftClasses = ScheduleRepository.getAllClasses(this).toMutableList()
         draftTermLabel = ScheduleRepository.getTermLabel(this)
@@ -169,8 +180,8 @@ class MainActivity : Activity() {
                     modifiedIds = importedList.map { it.id }.toMutableSet()
                     pendingChangeCount = importedList.size.coerceAtLeast(1)
                     activeTab = "schedule"
+                    lastMainTab = "schedule"
 
-                    // Refresh UI directly without calling recreate() so staged draft stays intact
                     uiRefreshCallback?.invoke()
                     findViewById<ScrollView>(R.id.main_scroll_view).smoothScrollTo(0, 0)
 
@@ -199,7 +210,6 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Full Edge-to-Edge across Infinity-U notch & navigation bar
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
@@ -225,9 +235,12 @@ class MainActivity : Activity() {
         currentOpacity = ThemeHelper.getOpacity(this)
         loadSavedIntoDraft()
 
+        val mainTabsRow = findViewById<LinearLayout>(R.id.main_tabs_row)
         val tabTheme = findViewById<TextView>(R.id.tab_theme)
         val tabSchedule = findViewById<TextView>(R.id.tab_schedule)
-        val tabSettings = findViewById<TextView>(R.id.tab_settings)
+        val btnOpenSettings = findViewById<TextView>(R.id.btn_open_settings)
+        val btnCloseSettings = findViewById<TextView>(R.id.btn_close_settings)
+
         val sectionTheme = findViewById<LinearLayout>(R.id.section_theme)
         val sectionSchedule = findViewById<LinearLayout>(R.id.section_schedule)
         val sectionSettings = findViewById<LinearLayout>(R.id.section_settings)
@@ -284,12 +297,18 @@ class MainActivity : Activity() {
 
         fun applyLocalizedLabels() {
             val en = isEn()
-            findViewById<TextView>(R.id.tv_app_header_title).text = if (en) "NowClass" else "คาบนี้ (NowClass)"
+            findViewById<TextView>(R.id.tv_app_header_title).text = if (en) {
+                if (activeTab == "settings") "Settings" else "NowClass"
+            } else {
+                if (activeTab == "settings") "ตั้งค่า" else "คาบนี้ (NowClass)"
+            }
             tabTheme.text = if (en) "Widget Style" else "ตกแต่งวิดเจ็ต"
             tabSchedule.text = if (en) "Schedule" else "ตารางเรียน"
-            tabSettings.text = if (en) "Settings" else "ตั้งค่า"
+            btnCloseSettings.text = if (en) "← Back" else "← กลับหน้าหลัก"
 
             findViewById<TextView>(R.id.preview_badge).text = if (en) "Live Preview" else "พรีวิวสด"
+            findViewById<TextView>(R.id.preview_room_label).text = if (en) "Room" else "ห้องเรียน"
+            findViewById<TextView>(R.id.preview_note).text = if (en) "Live 4x2 home widget preview" else "ตัวอย่างหน้าตาจริงบนวิดเจ็ต 4x2"
             findViewById<TextView>(R.id.lbl_widget_bg_mode).text = if (en) "Widget Background Mode" else "โหมดสีพื้นหลังวิดเจ็ต"
             btnModeAuto.text = if (en) "Auto" else "อัตโนมัติ"
             btnModeDark.text = if (en) "Dark" else "โหมดมืด"
@@ -322,11 +341,11 @@ class MainActivity : Activity() {
             btnUpdOff.text = if (en) "Off" else "ปิด"
             btnCheckUpdateNow.text = if (en) "Check for Updates Now" else "ตรวจสอบอัปเดตตอนนี้"
 
-            findViewById<TextView>(R.id.lbl_set_about_title).text = "คาบนี้ • NowClass v5.5"
+            findViewById<TextView>(R.id.lbl_set_about_title).text = "คาบนี้ • NowClass v1.0.1"
             findViewById<TextView>(R.id.lbl_set_about_sub).text = if (en) {
-                "Next (v5.6): Pre-class Push Notifications with customizable multi-interval reminders."
+                "Next (v1.1.0): Pre-class Push Notifications with customizable multi-interval reminders."
             } else {
-                "เวอร์ชันถัดไป (v5.6): ระบบแจ้งเตือน Push Notification ล่วงหน้าก่อนถึงคาบเรียน (เลือกเตือนหลายช่วงเวลาได้)"
+                "เวอร์ชันถัดไป (v1.1.0): ระบบแจ้งเตือน Push Notification ล่วงหน้าก่อนถึงคาบเรียน (เลือกเตือนหลายช่วงเวลาได้)"
             }
 
             btnDiscardChanges.text = if (en) "Discard All" else "ย้อนกลับทั้งหมด"
@@ -368,7 +387,6 @@ class MainActivity : Activity() {
                 btnDiscardChanges.setTextColor(discardFg)
                 btnCommitSchedule.background = makePillDrawable(appAccent, 18)
 
-                // Lift floating card above system navigation bar
                 val lp = cardUnsaved.layoutParams as android.widget.RelativeLayout.LayoutParams
                 lp.setMargins(dp(14), dp(14), dp(14), bottomSystemInsetPx + dp(14))
                 cardUnsaved.layoutParams = lp
@@ -384,10 +402,9 @@ class MainActivity : Activity() {
         fun refreshHeaderAndPreview() {
             val en = isEn()
             val savedTerm = ScheduleRepository.getTermLabel(this)
-            findViewById<TextView>(R.id.tv_app_header_sub).text = "$draftTermLabel • v5.5"
+            findViewById<TextView>(R.id.tv_app_header_sub).text = "v1.0.1"
             findViewById<TextView>(R.id.tv_current_term_display).text =
                 if (draftTermLabel != savedTerm) "$draftTermLabel (${if (en) "Edited" else "แก้ไขแล้ว"})" else draftTermLabel
-            findViewById<TextView>(R.id.preview_footer).text = savedTerm
 
             val firstSavedClass = ScheduleRepository.getAllClasses(this)
                 .sortedWith(compareBy({ it.dayOfWeek }, { it.startMinutes() }))
@@ -395,13 +412,25 @@ class MainActivity : Activity() {
             if (firstSavedClass != null) {
                 val dayName = AppSettings.getDayName(firstSavedClass.dayOfWeek, en)
                 val countOnDay = ScheduleRepository.getClassesForDay(this, firstSavedClass.dayOfWeek).size
-                findViewById<TextView>(R.id.preview_day).text = if (en) "$dayName • $countOnDay Classes" else "$dayName • $countOnDay คาบ"
+                findViewById<TextView>(R.id.preview_day).text = dayName
                 findViewById<TextView>(R.id.preview_title).text = "${firstSavedClass.code} ${firstSavedClass.name}"
                 findViewById<TextView>(R.id.preview_sub).text = if (en) {
-                    "Room ${firstSavedClass.room}  |  ${firstSavedClass.timeRangeStr(true)}"
+                    "Time ${firstSavedClass.timeRangeStr(true)}"
                 } else {
-                    "ห้อง ${firstSavedClass.room}  |  ${firstSavedClass.timeRangeStr(false)}"
+                    "เวลา ${firstSavedClass.timeRangeStr(false)}"
                 }
+                findViewById<TextView>(R.id.preview_room_code).text = firstSavedClass.room
+                findViewById<TextView>(R.id.preview_footer).text = if (en) {
+                    "Today • $countOnDay classes"
+                } else {
+                    "วันนี้มีเรียน $countOnDay คาบ"
+                }
+            } else {
+                findViewById<TextView>(R.id.preview_day).text = if (en) "Monday" else "วันจันทร์"
+                findViewById<TextView>(R.id.preview_title).text = "CDM4215 สื่อกับผู้มีชื่อเสียง"
+                findViewById<TextView>(R.id.preview_sub).text = if (en) "Time 11:30 - 13:20" else "เวลา 11:30 - 13:20 น."
+                findViewById<TextView>(R.id.preview_room_code).text = "SKB502"
+                findViewById<TextView>(R.id.preview_footer).text = savedTerm
             }
             findViewById<TextView>(R.id.preview_countdown).text = if (en) "Starts in 1h 30m" else "อีก 1 ชม. 30 น. เริ่มเรียน"
         }
@@ -630,6 +659,14 @@ class MainActivity : Activity() {
             val appAccent = AppSettings.resolveAppAccentColor(this)
             val inactivePillFill = Color.parseColor("#248E8E93")
             val en = isEn()
+            val isSettingsOpen = (activeTab == "settings")
+
+            btnOpenSettings.background = makeCircleDrawable(
+                if (isSettingsOpen) appAccent else inactivePillFill
+            )
+            btnOpenSettings.setTextColor(if (isSettingsOpen) Color.WHITE else Color.parseColor("#8E8E93"))
+
+            mainTabsRow.visibility = if (isSettingsOpen) View.GONE else View.VISIBLE
 
             tabTheme.background = makePillDrawable(if (activeTab == "theme") appAccent else inactivePillFill, 21)
             tabTheme.setTextColor(if (activeTab == "theme") Color.WHITE else Color.parseColor("#8E8E93"))
@@ -637,25 +674,32 @@ class MainActivity : Activity() {
             tabSchedule.background = makePillDrawable(if (activeTab == "schedule") appAccent else inactivePillFill, 21)
             tabSchedule.setTextColor(if (activeTab == "schedule") Color.WHITE else Color.parseColor("#8E8E93"))
 
-            tabSettings.background = makePillDrawable(if (activeTab == "settings") appAccent else inactivePillFill, 21)
-            tabSettings.setTextColor(if (activeTab == "settings") Color.WHITE else Color.parseColor("#8E8E93"))
+            btnCloseSettings.background = makePillDrawable(inactivePillFill, 19)
+            btnCloseSettings.setTextColor(appAccent)
 
             sectionTheme.visibility = if (activeTab == "theme") View.VISIBLE else View.GONE
             sectionSchedule.visibility = if (activeTab == "schedule") View.VISIBLE else View.GONE
             sectionSettings.visibility = if (activeTab == "settings") View.VISIBLE else View.GONE
 
+            // Authentic 4x2 Widget Preview Card Styling
             val previewCard = findViewById<LinearLayout>(R.id.preview_card)
             previewCard.background = makePillDrawable(colors.bgColor, 24)
 
             findViewById<TextView>(R.id.preview_day).setTextColor(colors.mutedTextColor)
             findViewById<TextView>(R.id.preview_title).setTextColor(colors.titleColor)
             findViewById<TextView>(R.id.preview_sub).setTextColor(colors.subTextColor)
+            findViewById<TextView>(R.id.preview_note).setTextColor(colors.mutedTextColor)
             findViewById<TextView>(R.id.preview_footer).setTextColor(colors.mutedTextColor)
             findViewById<TextView>(R.id.preview_countdown).setTextColor(colors.accentColor)
 
             val badge = findViewById<TextView>(R.id.preview_badge)
             badge.setBackgroundResource(colors.badgeBgRes)
             badge.setTextColor(colors.badgeTextColor)
+
+            val roomBox = findViewById<LinearLayout>(R.id.preview_room_box)
+            roomBox.setBackgroundResource(colors.badgeBgRes)
+            findViewById<TextView>(R.id.preview_room_label).setTextColor(colors.mutedTextColor)
+            findViewById<TextView>(R.id.preview_room_code).setTextColor(colors.accentColor)
 
             for ((key, btn) in listOf("auto" to btnModeAuto, "dark" to btnModeDark, "light" to btnModeLight)) {
                 val selected = (key == currentMode)
@@ -755,16 +799,19 @@ class MainActivity : Activity() {
                 showUnsavedGuardDialog(
                     onSaveNow = {
                         commitAllStagedChanges()
+                        if (targetTab != "settings") lastMainTab = targetTab
                         activeTab = targetTab
                         refreshUI()
                     },
                     onDiscard = {
                         loadSavedIntoDraft()
+                        if (targetTab != "settings") lastMainTab = targetTab
                         activeTab = targetTab
                         refreshUI()
                     }
                 )
             } else {
+                if (targetTab != "settings") lastMainTab = targetTab
                 activeTab = targetTab
                 refreshUI()
             }
@@ -772,7 +819,20 @@ class MainActivity : Activity() {
 
         tabTheme.setOnClickListener { switchTabWithGuard("theme") }
         tabSchedule.setOnClickListener { switchTabWithGuard("schedule") }
-        tabSettings.setOnClickListener { switchTabWithGuard("settings") }
+
+        btnOpenSettings.setOnClickListener {
+            if (activeTab == "settings") {
+                activeTab = lastMainTab
+                refreshUI()
+            } else {
+                switchTabWithGuard("settings")
+            }
+        }
+
+        btnCloseSettings.setOnClickListener {
+            activeTab = lastMainTab
+            refreshUI()
+        }
 
         btnModeAuto.setOnClickListener { currentMode = "auto"; refreshUI() }
         btnModeDark.setOnClickListener { currentMode = "dark"; refreshUI() }
@@ -898,6 +958,11 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (activeTab == "settings") {
+            activeTab = lastMainTab
+            uiRefreshCallback?.invoke()
+            return
+        }
         if (pendingChangeCount > 0) {
             showUnsavedGuardDialog(
                 onSaveNow = {
@@ -1393,6 +1458,25 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun parseSemVer(versionStr: String): List<Int> {
+        return versionStr.removePrefix("v")
+            .split(".")
+            .map { it.trim().toIntOrNull() ?: 0 }
+    }
+
+    private fun isVersionNewer(remoteVer: String, localVer: String): Boolean {
+        val r = parseSemVer(remoteVer)
+        val l = parseSemVer(localVer)
+        val maxLen = maxOf(r.size, l.size)
+        for (i in 0 until maxLen) {
+            val rv = r.getOrElse(i) { 0 }
+            val lv = l.getOrElse(i) { 0 }
+            if (rv > lv) return true
+            if (rv < lv) return false
+        }
+        return false
+    }
+
     private fun checkGitHubReleaseUpdate(manualTrigger: Boolean) {
         if (!manualTrigger) {
             if (!AppSettings.isAutoUpdateEnabled(this)) return
@@ -1415,11 +1499,9 @@ class MainActivity : Activity() {
                     val body = conn.inputStream.bufferedReader().readText()
                     val json = JSONObject(body)
                     val tagName = json.optString("tag_name", "")
-                    val latestVerNum = tagName.removePrefix("v").toDoubleOrNull() ?: 0.0
-                    val currentVerName = packageManager.getPackageInfo(packageName, 0).versionName ?: "5.5"
-                    val currentVerNum = currentVerName.toDoubleOrNull() ?: 5.5
+                    val currentVerName = packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.1"
 
-                    if (latestVerNum > currentVerNum) {
+                    if (isVersionNewer(tagName, currentVerName)) {
                         var apkDownloadUrl = json.optString("html_url", "https://github.com/polatae/schedule-widget-v3/releases/latest")
                         val assets = json.optJSONArray("assets")
                         if (assets != null && assets.length() > 0) {
