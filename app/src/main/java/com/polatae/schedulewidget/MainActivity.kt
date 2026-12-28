@@ -1,19 +1,24 @@
 package com.polatae.schedulewidget
 
 import android.app.Activity
-import android.app.AlertDialog
+import android.app.Dialog
 import android.app.TimePickerDialog
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
 import android.view.Gravity
 import android.view.View
-import android.widget.ArrayAdapter
+import android.view.Window
+import android.view.WindowManager
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.Spinner
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONObject
@@ -30,14 +35,32 @@ class MainActivity : Activity() {
     private var activeTab = "theme"
 
     private val dayOptions = listOf(
-        Calendar.MONDAY to "วันจันทร์",
-        Calendar.TUESDAY to "วันอังคาร",
-        Calendar.WEDNESDAY to "วันพุธ",
-        Calendar.THURSDAY to "วันพฤหัสบดี",
-        Calendar.FRIDAY to "วันศุกร์",
-        Calendar.SATURDAY to "วันเสาร์",
-        Calendar.SUNDAY to "วันอาทิตย์"
+        Triple(Calendar.MONDAY, "จ.", "วันจันทร์"),
+        Triple(Calendar.TUESDAY, "อ.", "วันอังคาร"),
+        Triple(Calendar.WEDNESDAY, "พ.", "วันพุธ"),
+        Triple(Calendar.THURSDAY, "พฤ.", "วันพฤหัสบดี"),
+        Triple(Calendar.FRIDAY, "ศ.", "วันศุกร์"),
+        Triple(Calendar.SATURDAY, "ส.", "วันเสาร์"),
+        Triple(Calendar.SUNDAY, "อา.", "วันอาทิตย์")
     )
+
+    private fun isSystemDark(): Boolean {
+        val nightModeFlags = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return nightModeFlags == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun makePillDrawable(fillColor: Int, radiusDp: Int = 21, strokeColor: Int? = null): GradientDrawable {
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(radiusDp).toFloat()
+            setColor(fillColor)
+            if (strokeColor != null) {
+                setStroke(dp(1), strokeColor)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,16 +95,6 @@ class MainActivity : Activity() {
         val btnAddClass = findViewById<TextView>(R.id.btn_add_class)
         val btnEditTerm = findViewById<TextView>(R.id.btn_edit_term)
         val btnResetSchedule = findViewById<TextView>(R.id.btn_reset_schedule)
-
-        fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-
-        fun makePillDrawable(fillColor: Int, radiusDp: Int = 21): GradientDrawable {
-            return GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(radiusDp).toFloat()
-                setColor(fillColor)
-            }
-        }
 
         fun makeSwatchDrawable(fillHex: String, isSelected: Boolean, ringColor: Int): GradientDrawable {
             return GradientDrawable().apply {
@@ -122,7 +135,7 @@ class MainActivity : Activity() {
             val badgeFill = Color.parseColor("#288E8E93")
 
             var totalCount = 0
-            for ((dayCode, dayName) in dayOptions) {
+            for ((dayCode, _, dayName) in dayOptions) {
                 val classes = ScheduleRepository.getClassesForDay(this, dayCode)
                 if (classes.isEmpty()) continue
                 totalCount += classes.size
@@ -130,7 +143,7 @@ class MainActivity : Activity() {
                 val dayHeader = TextView(this).apply {
                     text = "$dayName (${classes.size} คาบ)"
                     textSize = 15f
-                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    setTypeface(null, Typeface.BOLD)
                     setPadding(dp(4), dp(12), dp(4), dp(6))
                 }
                 container.addView(dayHeader)
@@ -157,7 +170,7 @@ class MainActivity : Activity() {
                     val titleTv = TextView(this).apply {
                         text = "${cls.code} ${cls.name}"
                         textSize = 15f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTypeface(null, Typeface.BOLD)
                     }
 
                     val subTv = TextView(this).apply {
@@ -173,12 +186,12 @@ class MainActivity : Activity() {
                     val editBtn = TextView(this).apply {
                         text = "แก้ไข"
                         textSize = 12f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTypeface(null, Typeface.BOLD)
                         setTextColor(activePillFill)
                         background = makePillDrawable(badgeFill, 14)
                         setPadding(dp(12), dp(6), dp(12), dp(6))
                         setOnClickListener {
-                            showClassEditorDialog(cls) {
+                            showOneUIClassEditorDialog(cls) {
                                 renderScheduleList()
                                 refreshHeaderAndPreview()
                                 ScheduleWidgetProvider.updateAllWidgets(this@MainActivity)
@@ -189,7 +202,7 @@ class MainActivity : Activity() {
                     val delBtn = TextView(this).apply {
                         text = "ลบ"
                         textSize = 12f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTypeface(null, Typeface.BOLD)
                         setTextColor(Color.parseColor("#FF453A"))
                         background = makePillDrawable(badgeFill, 14)
                         setPadding(dp(12), dp(6), dp(12), dp(6))
@@ -200,18 +213,18 @@ class MainActivity : Activity() {
                             marginStart = dp(6)
                         }
                         setOnClickListener {
-                            AlertDialog.Builder(this@MainActivity)
-                                .setTitle("ลบรายวิชา")
-                                .setMessage("ต้องการลบ ${cls.code} ${cls.name} ออกจากตารางเรียนใช่ไหม?")
-                                .setPositiveButton("ลบ") { _, _ ->
-                                    ScheduleRepository.deleteClass(this@MainActivity, cls.id)
-                                    renderScheduleList()
-                                    refreshHeaderAndPreview()
-                                    ScheduleWidgetProvider.updateAllWidgets(this@MainActivity)
-                                    Toast.makeText(this@MainActivity, "ลบรายวิชาแล้ว", Toast.LENGTH_SHORT).show()
-                                }
-                                .setNegativeButton("ยกเลิก", null)
-                                .show()
+                            showOneUIConfirmDialog(
+                                title = "ลบรายวิชา",
+                                message = "ต้องการลบ ${cls.code} ${cls.name} ออกจากตารางเรียนใช่ไหม?",
+                                confirmText = "ลบรายวิชา",
+                                isDestructive = true
+                            ) {
+                                ScheduleRepository.deleteClass(this@MainActivity, cls.id)
+                                renderScheduleList()
+                                refreshHeaderAndPreview()
+                                ScheduleWidgetProvider.updateAllWidgets(this@MainActivity)
+                                Toast.makeText(this@MainActivity, "ลบรายวิชาแล้ว", Toast.LENGTH_SHORT).show()
+                            }
                         }
                     }
 
@@ -240,7 +253,6 @@ class MainActivity : Activity() {
             val activePillFill = Color.parseColor("#2B7DE9")
             val inactivePillFill = Color.parseColor("#248E8E93")
 
-            // Tabs styling
             val isThemeTab = (activeTab == "theme")
             tabTheme.background = makePillDrawable(if (isThemeTab) activePillFill else inactivePillFill, 22)
             tabTheme.setTextColor(if (isThemeTab) Color.WHITE else Color.parseColor("#8E8E93"))
@@ -250,7 +262,6 @@ class MainActivity : Activity() {
             sectionTheme.visibility = if (isThemeTab) View.VISIBLE else View.GONE
             sectionSchedule.visibility = if (!isThemeTab) View.VISIBLE else View.GONE
 
-            // Preview card
             val previewCard = findViewById<LinearLayout>(R.id.preview_card)
             previewCard.background = makePillDrawable(colors.bgColor, 24)
 
@@ -264,21 +275,18 @@ class MainActivity : Activity() {
             badge.setBackgroundResource(colors.badgeBgRes)
             badge.setTextColor(colors.badgeTextColor)
 
-            // Mode Pills
             for ((key, btn) in listOf("auto" to btnModeAuto, "dark" to btnModeDark, "light" to btnModeLight)) {
                 val selected = (key == currentMode)
                 btn.background = makePillDrawable(if (selected) activePillFill else inactivePillFill)
                 btn.setTextColor(if (selected) Color.WHITE else Color.parseColor("#8E8E93"))
             }
 
-            // Opacity Pills
             for ((key, btn) in listOf("solid" to btnOpSolid, "semi" to btnOpSemi, "glass" to btnOpGlass)) {
                 val selected = (key == currentOpacity)
                 btn.background = makePillDrawable(if (selected) activePillFill else inactivePillFill)
                 btn.setTextColor(if (selected) Color.WHITE else Color.parseColor("#8E8E93"))
             }
 
-            // Swatches
             swatchGold.background = makeSwatchDrawable("#F5D08A", currentAccent == "gold", activePillFill)
             swatchBlue.background = makeSwatchDrawable("#64A8FF", currentAccent == "blue", activePillFill)
             swatchPurple.background = makeSwatchDrawable("#C4B5FD", currentAccent == "purple", activePillFill)
@@ -328,7 +336,7 @@ class MainActivity : Activity() {
         }
 
         btnAddClass.setOnClickListener {
-            showClassEditorDialog(null) {
+            showOneUIClassEditorDialog(null) {
                 renderScheduleList()
                 refreshHeaderAndPreview()
                 ScheduleWidgetProvider.updateAllWidgets(this)
@@ -336,126 +344,338 @@ class MainActivity : Activity() {
         }
 
         btnEditTerm.setOnClickListener {
-            val input = EditText(this).apply {
-                setText(ScheduleRepository.getTermLabel(this@MainActivity))
-                hint = "เช่น ภาค 1/2570"
+            showOneUITermEditorDialog {
+                refreshHeaderAndPreview()
+                ScheduleWidgetProvider.updateAllWidgets(this)
             }
-            AlertDialog.Builder(this)
-                .setTitle("แก้ไขชื่อภาคการศึกษา")
-                .setView(input)
-                .setPositiveButton("บันทึก") { _, _ ->
-                    ScheduleRepository.setTermLabel(this, input.text.toString())
-                    refreshHeaderAndPreview()
-                    ScheduleWidgetProvider.updateAllWidgets(this)
-                    Toast.makeText(this, "อัปเดตชื่อภาคแล้ว", Toast.LENGTH_SHORT).show()
-                }
-                .setNegativeButton("ยกเลิก", null)
-                .show()
         }
 
         btnResetSchedule.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("รีเซ็ตตารางเรียน")
-                .setMessage("ต้องการล้างรายวิชาที่แก้ไขและกลับไปใช้ตารางเรียนภาค 2/2569 เริ่มต้นใช่ไหม?")
-                .setPositiveButton("รีเซ็ต") { _, _ ->
-                    ScheduleRepository.resetToDefault(this)
-                    renderScheduleList()
-                    refreshHeaderAndPreview()
-                    ScheduleWidgetProvider.updateAllWidgets(this)
-                    Toast.makeText(this, "คืนค่าตารางเรียนเริ่มต้นแล้ว", Toast.LENGTH_SHORT).show()
-                }
-                .setNegativeButton("ยกเลิก", null)
-                .show()
+            showOneUIConfirmDialog(
+                title = "รีเซ็ตตารางเรียน",
+                message = "ต้องการล้างรายวิชาที่แก้ไขและกลับไปใช้ตารางเรียนภาค 2/2569 เริ่มต้นใช่ไหม?",
+                confirmText = "รีเซ็ตตาราง",
+                isDestructive = true
+            ) {
+                ScheduleRepository.resetToDefault(this)
+                renderScheduleList()
+                refreshHeaderAndPreview()
+                ScheduleWidgetProvider.updateAllWidgets(this)
+                Toast.makeText(this, "คืนค่าตารางเรียนเริ่มต้นแล้ว", Toast.LENGTH_SHORT).show()
+            }
         }
 
         refreshUI()
         checkGitHubReleaseUpdate()
     }
 
-    private fun showClassEditorDialog(existing: ClassItem?, onSaved: () -> Unit) {
-        val dp = { v: Int -> (v * resources.displayMetrics.density).toInt() }
-        val container = LinearLayout(this).apply {
+    private fun createStyledDialog(): Pair<Dialog, LinearLayout> {
+        val isDark = isSystemDark()
+        val sheetBg = if (isDark) Color.parseColor("#1C1C1E") else Color.parseColor("#FFFFFF")
+
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+
+        val outerWrapper = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(12), dp(20), dp(8))
+            setPadding(dp(16), dp(16), dp(16), dp(16))
         }
 
-        val daySpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                dayOptions.map { it.second }
-            )
-            if (existing != null) {
-                val idx = dayOptions.indexOfFirst { it.first == existing.dayOfWeek }
-                if (idx != -1) setSelection(idx)
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = makePillDrawable(sheetBg, 28)
+            setPadding(dp(22), dp(22), dp(22), dp(20))
+        }
+
+        outerWrapper.addView(card)
+        dialog.setContentView(outerWrapper)
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
+            setGravity(Gravity.BOTTOM)
+        }
+        return Pair(dialog, card)
+    }
+
+    private fun buildLabeledInputBox(
+        label: String,
+        hintText: String,
+        initialValue: String,
+        isDark: Boolean
+    ): Pair<LinearLayout, EditText> {
+        val labelColor = if (isDark) Color.parseColor("#AEAEB2") else Color.parseColor("#636366")
+        val inputBg = if (isDark) Color.parseColor("#2C2C2E") else Color.parseColor("#F2F2F7")
+        val textColor = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
+        val hintColor = if (isDark) Color.parseColor("#636366") else Color.parseColor("#AEAEB2")
+
+        val wrapper = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(12)
             }
         }
 
-        val etCode = EditText(this).apply {
-            hint = "รหัสวิชา (เช่น CDM2403)"
-            setText(existing?.code ?: "")
+        val tvLabel = TextView(this).apply {
+            text = label
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(labelColor)
+            setPadding(dp(4), 0, 0, dp(6))
         }
 
-        val etName = EditText(this).apply {
-            hint = "ชื่อวิชา (เช่น การสื่อสารเพื่อจัดการฯ)"
-            setText(existing?.name ?: "")
+        val editText = EditText(this).apply {
+            setText(initialValue)
+            hint = hintText
+            textSize = 15f
+            setTextColor(textColor)
+            setHintTextColor(hintColor)
+            background = makePillDrawable(inputBg, 16)
+            setPadding(dp(16), dp(13), dp(16), dp(13))
+            isSingleLine = true
+            inputType = InputType.TYPE_CLASS_TEXT
         }
 
-        val etRoom = EditText(this).apply {
-            hint = "ห้องเรียน (เช่น SKB502)"
-            setText(existing?.room ?: "")
+        wrapper.addView(tvLabel)
+        wrapper.addView(editText)
+        return Pair(wrapper, editText)
+    }
+
+    private fun buildDialogActionRow(
+        cancelText: String,
+        confirmText: String,
+        isDestructive: Boolean,
+        isDark: Boolean,
+        onCancel: () -> Unit,
+        onConfirm: () -> Unit
+    ): LinearLayout {
+        val cancelBg = if (isDark) Color.parseColor("#2C2C2E") else Color.parseColor("#E5E5EA")
+        val cancelFg = if (isDark) Color.parseColor("#E5E5EA") else Color.parseColor("#3A3A3C")
+        val confirmBg = if (isDestructive) Color.parseColor("#FF453A") else Color.parseColor("#2B7DE9")
+
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            weightSum = 2f
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(20)
+            }
         }
 
+        val btnCancel = TextView(this).apply {
+            text = cancelText
+            textSize = 15f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(cancelFg)
+            gravity = Gravity.CENTER
+            background = makePillDrawable(cancelBg, 22)
+            layoutParams = LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+                marginEnd = dp(6)
+            }
+            setOnClickListener { onCancel() }
+        }
+
+        val btnConfirm = TextView(this).apply {
+            text = confirmText
+            textSize = 15f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = makePillDrawable(confirmBg, 22)
+            layoutParams = LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+                marginStart = dp(6)
+            }
+            setOnClickListener { onConfirm() }
+        }
+
+        row.addView(btnCancel)
+        row.addView(btnConfirm)
+        return row
+    }
+
+    private fun showOneUIClassEditorDialog(existing: ClassItem?, onSaved: () -> Unit) {
+        val isDark = isSystemDark()
+        val titleColor = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
+        val labelColor = if (isDark) Color.parseColor("#AEAEB2") else Color.parseColor("#636366")
+        val pillUnselectedBg = if (isDark) Color.parseColor("#2C2C2E") else Color.parseColor("#F2F2F7")
+        val pillSelectedBg = Color.parseColor("#2B7DE9")
+
+        val (dialog, card) = createStyledDialog()
+
+        val scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        // Title
+        val tvTitle = TextView(this).apply {
+            text = if (existing == null) "เพิ่มรายวิชาใหม่" else "แก้ไขรายวิชา"
+            textSize = 20f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(titleColor)
+        }
+        content.addView(tvTitle)
+
+        // Day Selector Header & 7 Day Pills
+        var selectedDay = existing?.dayOfWeek ?: Calendar.MONDAY
+        val tvDayHeader = TextView(this).apply {
+            val fullDay = dayOptions.firstOrNull { it.first == selectedDay }?.third ?: "วันจันทร์"
+            text = "วันเรียน • เลือกอยู่: $fullDay"
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(pillSelectedBg)
+            setPadding(dp(4), dp(14), 0, dp(8))
+        }
+        content.addView(tvDayHeader)
+
+        val dayRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            weightSum = 7f
+        }
+        val dayButtons = mutableListOf<Pair<Int, TextView>>()
+
+        fun refreshDayPills() {
+            val fullDay = dayOptions.firstOrNull { it.first == selectedDay }?.third ?: ""
+            tvDayHeader.text = "วันเรียน • เลือกอยู่: $fullDay"
+            for ((code, btn) in dayButtons) {
+                val active = (code == selectedDay)
+                btn.background = makePillDrawable(if (active) pillSelectedBg else pillUnselectedBg, 14)
+                btn.setTextColor(if (active) Color.WHITE else labelColor)
+            }
+        }
+
+        for ((dayCode, shortLabel, _) in dayOptions) {
+            val btn = TextView(this).apply {
+                text = shortLabel
+                textSize = 13f
+                setTypeface(null, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+                    marginStart = dp(2)
+                    marginEnd = dp(2)
+                }
+                setOnClickListener {
+                    selectedDay = dayCode
+                    refreshDayPills()
+                }
+            }
+            dayButtons.add(dayCode to btn)
+            dayRow.addView(btn)
+        }
+        refreshDayPills()
+        content.addView(dayRow)
+
+        // Labeled Input Fields
+        val (codeBox, etCode) = buildLabeledInputBox("รหัสวิชา", "เช่น CDM2403", existing?.code ?: "", isDark)
+        val (nameBox, etName) = buildLabeledInputBox("ชื่อวิชา", "เช่น การสื่อสารเพื่อจัดการความสัมพันธ์", existing?.name ?: "", isDark)
+        val (roomBox, etRoom) = buildLabeledInputBox("ห้องเรียน / ตึกเรียน", "เช่น SKB502", existing?.room ?: "", isDark)
+
+        content.addView(codeBox)
+        content.addView(nameBox)
+        content.addView(roomBox)
+
+        // 2-Column Time Picker Cards (Left: Start Time, Right: End Time)
         var startH = existing?.startHour ?: 9
         var startM = existing?.startMin ?: 30
         var endH = existing?.endHour ?: 11
         var endM = existing?.endMin ?: 20
 
-        val btnStartTime = TextView(this).apply {
-            text = String.format("เวลาเริ่มเรียน: %02d:%02d น. (แตะเพื่อเปลี่ยน)", startH, startM)
-            textSize = 15f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(Color.parseColor("#2B7DE9"))
-            setPadding(0, dp(12), 0, dp(8))
-            setOnClickListener {
-                TimePickerDialog(this@MainActivity, { _, h, m ->
-                    startH = h
-                    startM = m
-                    text = String.format("เวลาเริ่มเรียน: %02d:%02d น.", startH, startM)
-                }, startH, startM, true).show()
+        val timeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            weightSum = 2f
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(14)
             }
         }
 
-        val btnEndTime = TextView(this).apply {
-            text = String.format("เวลาเลิกเรียน: %02d:%02d น. (แตะเพื่อเปลี่ยน)", endH, endM)
-            textSize = 15f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(Color.parseColor("#2B7DE9"))
-            setPadding(0, dp(8), 0, dp(8))
-            setOnClickListener {
-                TimePickerDialog(this@MainActivity, { _, h, m ->
-                    endH = h
-                    endM = m
-                    text = String.format("เวลาเลิกเรียน: %02d:%02d น.", endH, endM)
-                }, endH, endM, true).show()
+        // Left Column: Start Time
+        val leftTimeCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = makePillDrawable(pillUnselectedBg, 16)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(6)
             }
         }
+        val tvStartHeader = TextView(this).apply {
+            text = "เวลาเริ่มเรียน"
+            textSize = 12f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(labelColor)
+        }
+        val tvStartValue = TextView(this).apply {
+            text = String.format("%02d:%02d น.", startH, startM)
+            textSize = 18f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(pillSelectedBg)
+            setPadding(0, dp(4), 0, 0)
+        }
+        leftTimeCard.addView(tvStartHeader)
+        leftTimeCard.addView(tvStartValue)
+        leftTimeCard.setOnClickListener {
+            TimePickerDialog(this, { _, h, m ->
+                startH = h
+                startM = m
+                tvStartValue.text = String.format("%02d:%02d น.", startH, startM)
+            }, startH, startM, true).show()
+        }
 
-        container.addView(daySpinner)
-        container.addView(etCode)
-        container.addView(etName)
-        container.addView(etRoom)
-        container.addView(btnStartTime)
-        container.addView(btnEndTime)
+        // Right Column: End Time
+        val rightTimeCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = makePillDrawable(pillUnselectedBg, 16)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(6)
+            }
+        }
+        val tvEndHeader = TextView(this).apply {
+            text = "เวลาเลิกเรียน"
+            textSize = 12f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(labelColor)
+        }
+        val tvEndValue = TextView(this).apply {
+            text = String.format("%02d:%02d น.", endH, endM)
+            textSize = 18f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(pillSelectedBg)
+            setPadding(0, dp(4), 0, 0)
+        }
+        rightTimeCard.addView(tvEndHeader)
+        rightTimeCard.addView(tvEndValue)
+        rightTimeCard.setOnClickListener {
+            TimePickerDialog(this, { _, h, m ->
+                endH = h
+                endM = m
+                tvEndValue.text = String.format("%02d:%02d น.", endH, endM)
+            }, endH, endM, true).show()
+        }
 
-        AlertDialog.Builder(this)
-            .setTitle(if (existing == null) "เพิ่มรายวิชาใหม่" else "แก้ไขรายวิชา")
-            .setView(container)
-            .setPositiveButton("บันทึก") { _, _ ->
+        timeRow.addView(leftTimeCard)
+        timeRow.addView(rightTimeCard)
+        content.addView(timeRow)
+
+        // Action Buttons
+        val actions = buildDialogActionRow(
+            cancelText = "ยกเลิก",
+            confirmText = "บันทึก",
+            isDestructive = false,
+            isDark = isDark,
+            onCancel = { dialog.dismiss() },
+            onConfirm = {
                 val code = etCode.text.toString().trim().ifEmpty { "SUBJ" }
                 val name = etName.text.toString().trim().ifEmpty { "รายวิชาใหม่" }
                 val room = etRoom.text.toString().trim().ifEmpty { "-" }
-                val selectedDay = dayOptions[daySpinner.selectedItemPosition].first
 
                 val item = ClassItem(
                     id = existing?.id ?: java.util.UUID.randomUUID().toString(),
@@ -469,11 +689,96 @@ class MainActivity : Activity() {
                     endMin = endM
                 )
                 ScheduleRepository.upsertClass(this, item)
+                dialog.dismiss()
                 onSaved()
                 Toast.makeText(this, "บันทึกรายวิชาและอัปเดตวิดเจ็ตแล้ว", Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("ยกเลิก", null)
-            .show()
+        )
+        content.addView(actions)
+
+        scroll.addView(content)
+        card.addView(scroll)
+        dialog.show()
+    }
+
+    private fun showOneUITermEditorDialog(onSaved: () -> Unit) {
+        val isDark = isSystemDark()
+        val titleColor = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
+        val (dialog, card) = createStyledDialog()
+
+        val tvTitle = TextView(this).apply {
+            text = "แก้ไขชื่อภาคการศึกษา"
+            textSize = 20f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(titleColor)
+        }
+        card.addView(tvTitle)
+
+        val (termBox, etTerm) = buildLabeledInputBox(
+            label = "ชื่อภาคการศึกษา (แสดงมุมซ้ายล่างของวิดเจ็ต)",
+            hintText = "เช่น ภาค 1/2570",
+            initialValue = ScheduleRepository.getTermLabel(this),
+            isDark = isDark
+        )
+        card.addView(termBox)
+
+        val actions = buildDialogActionRow(
+            cancelText = "ยกเลิก",
+            confirmText = "บันทึก",
+            isDestructive = false,
+            isDark = isDark,
+            onCancel = { dialog.dismiss() },
+            onConfirm = {
+                ScheduleRepository.setTermLabel(this, etTerm.text.toString())
+                dialog.dismiss()
+                onSaved()
+                Toast.makeText(this, "อัปเดตชื่อภาคแล้ว", Toast.LENGTH_SHORT).show()
+            }
+        )
+        card.addView(actions)
+        dialog.show()
+    }
+
+    private fun showOneUIConfirmDialog(
+        title: String,
+        message: String,
+        confirmText: String,
+        isDestructive: Boolean,
+        onConfirmed: () -> Unit
+    ) {
+        val isDark = isSystemDark()
+        val titleColor = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
+        val msgColor = if (isDark) Color.parseColor("#D1D1D6") else Color.parseColor("#3A3A3C")
+        val (dialog, card) = createStyledDialog()
+
+        val tvTitle = TextView(this).apply {
+            text = title
+            textSize = 20f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(titleColor)
+        }
+        val tvMsg = TextView(this).apply {
+            text = message
+            textSize = 15f
+            setTextColor(msgColor)
+            setPadding(0, dp(10), 0, dp(4))
+        }
+        card.addView(tvTitle)
+        card.addView(tvMsg)
+
+        val actions = buildDialogActionRow(
+            cancelText = "ยกเลิก",
+            confirmText = confirmText,
+            isDestructive = isDestructive,
+            isDark = isDark,
+            onCancel = { dialog.dismiss() },
+            onConfirm = {
+                dialog.dismiss()
+                onConfirmed()
+            }
+        )
+        card.addView(actions)
+        dialog.show()
     }
 
     private fun checkGitHubReleaseUpdate() {
@@ -491,8 +796,8 @@ class MainActivity : Activity() {
                     val json = JSONObject(body)
                     val tagName = json.optString("tag_name", "")
                     val latestVerNum = tagName.removePrefix("v").toDoubleOrNull() ?: 0.0
-                    val currentVerName = packageManager.getPackageInfo(packageName, 0).versionName ?: "5.0"
-                    val currentVerNum = currentVerName.toDoubleOrNull() ?: 5.0
+                    val currentVerName = packageManager.getPackageInfo(packageName, 0).versionName ?: "5.1"
+                    val currentVerNum = currentVerName.toDoubleOrNull() ?: 5.1
 
                     if (latestVerNum > currentVerNum) {
                         var apkDownloadUrl = json.optString("html_url", "https://github.com/polatae/schedule-widget-v3/releases/latest")
@@ -512,14 +817,9 @@ class MainActivity : Activity() {
                             val banner = findViewById<LinearLayout>(R.id.banner_update)
                             val tvTitle = findViewById<TextView>(R.id.tv_update_title)
                             val btnDownload = findViewById<TextView>(R.id.btn_download_update)
-                            val dp = { v: Int -> (v * resources.displayMetrics.density).toInt() }
 
                             tvTitle.text = "พบเวอร์ชันใหม่ ($tagName) บน GitHub!"
-                            btnDownload.background = GradientDrawable().apply {
-                                shape = GradientDrawable.RECTANGLE
-                                cornerRadius = dp(18).toFloat()
-                                setColor(Color.parseColor("#2B7DE9"))
-                            }
+                            btnDownload.background = makePillDrawable(Color.parseColor("#2B7DE9"), 18)
                             btnDownload.setOnClickListener {
                                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(apkDownloadUrl)))
                             }
@@ -528,7 +828,6 @@ class MainActivity : Activity() {
                     }
                 }
             } catch (_: Exception) {
-                // Offline or unreachable: stay silent
             }
         }
     }

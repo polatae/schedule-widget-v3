@@ -23,7 +23,7 @@
                 android:id="@+id/tv_app_header_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="ตารางเรียน 2/2569"
+                android:text="ตารางเรียน (2/2569)"
                 android:textSize="28sp"
                 android:textStyle="bold" />
 
@@ -32,11 +32,11 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:alpha="0.65"
-                android:text="Smart Adaptive 3-in-1 • v5.0"
+                android:text="Smart Adaptive 3-in-1 • v5.1"
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <!-- GitHub Release Update Banner (Hidden unless newer version found) -->
+        <!-- GitHub Release Update Banner -->
         <LinearLayout
             android:id="@+id/banner_update"
             android:layout_width="match_parent"
@@ -86,7 +86,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Top Navigation Switcher (Theme vs Schedule) -->
+        <!-- Top Navigation Switcher -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -125,7 +125,6 @@
             android:orientation="vertical"
             android:visibility="visible">
 
-            <!-- Live Preview Card -->
             <LinearLayout
                 android:id="@+id/preview_card"
                 android:layout_width="match_parent"
@@ -212,7 +211,6 @@
                 </RelativeLayout>
             </LinearLayout>
 
-            <!-- Theme Mode Card -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -271,7 +269,6 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Accent Swatch Card -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -368,7 +365,6 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Opacity Card -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -448,7 +444,6 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <!-- Term Label & Action Row -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -492,7 +487,6 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Add Class Button -->
             <TextView
                 android:id="@+id/btn_add_class"
                 android:layout_width="match_parent"
@@ -504,7 +498,6 @@
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
-            <!-- Dynamic Schedule List Container -->
             <LinearLayout
                 android:id="@+id/container_schedule_list"
                 android:layout_width="match_parent"
@@ -512,7 +505,6 @@
                 android:layout_marginTop="14dp"
                 android:orientation="vertical" />
 
-            <!-- Reset Default Seed Button -->
             <TextView
                 android:id="@+id/btn_reset_schedule"
                 android:layout_width="match_parent"
