@@ -21,29 +21,30 @@
             android:paddingRight="20dp"
             android:paddingBottom="28dp">
 
-            <!-- Header -->
+            <!-- Brand Header -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingTop="8dp"
+                android:paddingTop="6dp"
                 android:paddingBottom="12dp">
 
                 <TextView
                     android:id="@+id/tv_app_header_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ตารางเรียน (2/2569)"
-                    android:textSize="28sp"
+                    android:text="คาบนี้ (NowClass)"
+                    android:textSize="27sp"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tv_app_header_sub"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:alpha="0.65"
-                    android:text="Smart Adaptive 3-in-1 • v5.4"
+                    android:text="ภาค 2/2569 • v5.5"
                     android:textSize="14sp" />
             </LinearLayout>
 
@@ -97,34 +98,46 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Top Navigation Switcher -->
+            <!-- Top 3-Tab Navigation Switcher -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
                 android:orientation="horizontal"
-                android:weightSum="2">
+                android:weightSum="3">
 
                 <TextView
                     android:id="@+id/tab_theme"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="4dp"
                     android:layout_weight="1"
                     android:gravity="center"
                     android:text="ตกแต่งวิดเจ็ต"
-                    android:textSize="15sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tab_schedule"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="3dp"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="จัดการตารางเรียน"
-                    android:textSize="15sp"
+                    android:text="ตารางเรียน"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tab_settings"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="ตั้งค่า"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -231,9 +244,10 @@
                     android:padding="18dp">
 
                     <TextView
+                        android:id="@+id/lbl_widget_bg_mode"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="โหมดสีพื้นหลัง"
+                        android:text="โหมดสีพื้นหลังวิดเจ็ต"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -293,10 +307,11 @@
                         android:layout_height="wrap_content">
 
                         <TextView
+                            android:id="@+id/lbl_widget_palette"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentStart="true"
-                            android:text="จานสีไฮไลต์"
+                            android:text="จานสีไฮไลต์วิดเจ็ต"
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
@@ -385,9 +400,10 @@
                     android:padding="18dp">
 
                     <TextView
+                        android:id="@+id/lbl_widget_opacity"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="ความทึบพื้นหลัง"
+                        android:text="ความทึบพื้นหลังวิดเจ็ต"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -471,6 +487,7 @@
                         android:orientation="vertical">
 
                         <TextView
+                            android:id="@+id/lbl_term_caption"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:alpha="0.65"
@@ -518,18 +535,344 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:orientation="vertical" />
+            </LinearLayout>
 
-                <!-- Reset Default Seed Button -->
-                <TextView
-                    android:id="@+id/btn_reset_schedule"
+            <!-- ==================== PAGE 3: SETTINGS ==================== -->
+            <LinearLayout
+                android:id="@+id/section_settings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <!-- 1. App Language -->
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="16dp"
-                    android:layout_marginBottom="28dp"
-                    android:gravity="center"
-                    android:text="รีเซ็ตกลับเป็นตารางภาค 2/2569 เริ่มต้น"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_oneui_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:id="@+id/lbl_set_lang_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="ภาษาของแอปและวิดเจ็ต"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/lbl_set_lang_sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:alpha="0.7"
+                        android:text="สลับภาษาเมนูในแอปและข้อความบนวิดเจ็ตได้ทันที"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal"
+                        android:weightSum="2">
+
+                        <TextView
+                            android:id="@+id/btn_lang_th"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="ไทย (Thai)"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btn_lang_en"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="English"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 2. App Accent Theme Color -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_oneui_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            android:id="@+id/lbl_set_accent_title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentStart="true"
+                            android:text="สีธีมหลักของแอป"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_app_accent_name"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentEnd="true"
+                            android:alpha="0.7"
+                            android:text="ฟ้า One UI"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </RelativeLayout>
+
+                    <TextView
+                        android:id="@+id/lbl_set_accent_sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:alpha="0.7"
+                        android:text="เปลี่ยนสีปุ่มกด แท็บ และไฮไลต์ทั้งหมดในหน้าแอป"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:weightSum="5">
+
+                        <FrameLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1">
+                            <View
+                                android:id="@+id/app_swatch_blue"
+                                android:layout_width="46dp"
+                                android:layout_height="46dp"
+                                android:layout_gravity="center" />
+                        </FrameLayout>
+
+                        <FrameLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1">
+                            <View
+                                android:id="@+id/app_swatch_gold"
+                                android:layout_width="46dp"
+                                android:layout_height="46dp"
+                                android:layout_gravity="center" />
+                        </FrameLayout>
+
+                        <FrameLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1">
+                            <View
+                                android:id="@+id/app_swatch_purple"
+                                android:layout_width="46dp"
+                                android:layout_height="46dp"
+                                android:layout_gravity="center" />
+                        </FrameLayout>
+
+                        <FrameLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1">
+                            <View
+                                android:id="@+id/app_swatch_green"
+                                android:layout_width="46dp"
+                                android:layout_height="46dp"
+                                android:layout_gravity="center" />
+                        </FrameLayout>
+
+                        <FrameLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1">
+                            <View
+                                android:id="@+id/app_swatch_pink"
+                                android:layout_width="46dp"
+                                android:layout_height="46dp"
+                                android:layout_gravity="center" />
+                        </FrameLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 3. Backup & Restore (Import / Export) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_oneui_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:id="@+id/lbl_set_backup_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="สำรองและกู้คืนตารางเรียน (Import / Export)"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/lbl_set_backup_sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:alpha="0.7"
+                        android:text="ส่งออกเป็นไฟล์ .json เพื่อสำรองข้อมูลหรือแชร์ให้เพื่อน"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:orientation="horizontal"
+                        android:weightSum="2">
+
+                        <TextView
+                            android:id="@+id/btn_export_json"
+                            android:layout_width="0dp"
+                            android:layout_height="46dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="ส่งออก (Export)"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btn_import_json"
+                            android:layout_width="0dp"
+                            android:layout_height="46dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="นำเข้า (Import)"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 4. Auto Update via Wi-Fi -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_oneui_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:id="@+id/lbl_set_update_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="การตรวจหาอัปเดตอัตโนมัติ"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/lbl_set_update_sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:alpha="0.7"
+                        android:text="เช็กเวอร์ชันใหม่จาก GitHub Releases อัตโนมัติ"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal"
+                        android:weightSum="3">
+
+                        <TextView
+                            android:id="@+id/btn_upd_wifi"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_marginEnd="5dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="เฉพาะ Wi-Fi"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btn_upd_any"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_marginStart="3dp"
+                            android:layout_marginEnd="3dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="ทุกเครือข่าย"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btn_upd_off"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_marginStart="5dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="ปิด"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/btn_check_update_now"
+                        android:layout_width="match_parent"
+                        android:layout_height="42dp"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center"
+                        android:text="ตรวจสอบอัปเดตตอนนี้"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 5. Roadmap Note for v5.6 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:layout_marginBottom="24dp"
+                    android:background="@drawable/bg_oneui_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/lbl_set_about_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="คาบนี้ • NowClass v5.5"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/lbl_set_about_sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:alpha="0.7"
+                        android:text="เวอร์ชันถัดไป (v5.6): ระบบแจ้งเตือน Push Notification ล่วงหน้าก่อนถึงคาบเรียน (เลือกเตือนหลายช่วงเวลาได้)"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
             </LinearLayout>
 
         </LinearLayout>

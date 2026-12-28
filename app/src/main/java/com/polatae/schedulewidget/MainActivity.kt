@@ -3,12 +3,15 @@ package com.polatae.schedulewidget
 import android.app.Activity
 import android.app.Dialog
 import android.app.TimePickerDialog
+import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
@@ -29,6 +32,11 @@ import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
 
+    companion object {
+        private const val REQ_EXPORT_JSON = 1001
+        private const val REQ_IMPORT_JSON = 1002
+    }
+
     private var currentMode = "auto"
     private var currentAccent = "gold"
     private var currentOpacity = "solid"
@@ -39,15 +47,43 @@ class MainActivity : Activity() {
     private var pendingChangeCount: Int = 0
     private var modifiedIds: MutableSet<String> = mutableSetOf()
 
-    private val dayOptions = listOf(
-        Triple(Calendar.MONDAY, "จ.", "วันจันทร์"),
-        Triple(Calendar.TUESDAY, "อ.", "วันอังคาร"),
-        Triple(Calendar.WEDNESDAY, "พ.", "วันพุธ"),
-        Triple(Calendar.THURSDAY, "พฤ.", "วันพฤหัสบดี"),
-        Triple(Calendar.FRIDAY, "ศ.", "วันศุกร์"),
-        Triple(Calendar.SATURDAY, "ส.", "วันเสาร์"),
-        Triple(Calendar.SUNDAY, "อา.", "วันอาทิตย์")
+    private val dayCodes = listOf(
+        Calendar.MONDAY,
+        Calendar.TUESDAY,
+        Calendar.WEDNESDAY,
+        Calendar.THURSDAY,
+        Calendar.FRIDAY,
+        Calendar.SATURDAY,
+        Calendar.SUNDAY
     )
+
+    private fun isEn(): Boolean = AppSettings.isEnglish(this)
+
+    private fun getShortDayLabel(dayCode: Int): String {
+        return if (isEn()) {
+            when (dayCode) {
+                Calendar.MONDAY -> "Mon"
+                Calendar.TUESDAY -> "Tue"
+                Calendar.WEDNESDAY -> "Wed"
+                Calendar.THURSDAY -> "Thu"
+                Calendar.FRIDAY -> "Fri"
+                Calendar.SATURDAY -> "Sat"
+                Calendar.SUNDAY -> "Sun"
+                else -> ""
+            }
+        } else {
+            when (dayCode) {
+                Calendar.MONDAY -> "จ."
+                Calendar.TUESDAY -> "อ."
+                Calendar.WEDNESDAY -> "พ."
+                Calendar.THURSDAY -> "พฤ."
+                Calendar.FRIDAY -> "ศ."
+                Calendar.SATURDAY -> "ส."
+                Calendar.SUNDAY -> "อา."
+                else -> ""
+            }
+        }
+    }
 
     private fun isSystemDark(): Boolean {
         val nightModeFlags = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
@@ -74,6 +110,81 @@ class MainActivity : Activity() {
         modifiedIds.clear()
     }
 
+    private fun launchExportFilePicker() {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            putExtra(Intent.EXTRA_TITLE, "NowClass_Schedule_Backup.json")
+        }
+        startActivityForResult(intent, REQ_EXPORT_JSON)
+    }
+
+    private fun launchImportFilePicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        startActivityForResult(intent, REQ_IMPORT_JSON)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK || data?.data == null) return
+        val uri = data.data ?: return
+
+        if (requestCode == REQ_EXPORT_JSON) {
+            try {
+                val jsonText = ScheduleRepository.exportToJsonString(this)
+                contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(jsonText.toByteArray(Charsets.UTF_8))
+                }
+                Toast.makeText(
+                    this,
+                    if (isEn()) "Schedule exported successfully!" else "ส่งออกไฟล์ตารางเรียนเรียบร้อยแล้ว!",
+                    Toast.LENGTH_SHORT
+                ).show()
+            } catch (_: Exception) {
+                Toast.makeText(
+                    this,
+                    if (isEn()) "Failed to export file" else "ไม่สามารถบันทึกไฟล์ส่งออกได้",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        } else if (requestCode == REQ_IMPORT_JSON) {
+            try {
+                val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
+                val parsed = ScheduleRepository.parseImportJson(raw)
+                if (parsed != null) {
+                    val (importedTerm, importedList) = parsed
+                    draftClasses = importedList.toMutableList()
+                    draftTermLabel = importedTerm
+                    modifiedIds = importedList.map { it.id }.toMutableSet()
+                    pendingChangeCount = importedList.size.coerceAtLeast(1)
+                    activeTab = "schedule"
+                    recreate()
+                    Toast.makeText(
+                        this,
+                        if (isEn()) "Imported ${importedList.size} classes! Tap Save to apply." else "นำเข้าสำเร็จ ${importedList.size} วิชา! กดบันทึกเพื่ออัปเดตวิดเจ็ต",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    Toast.makeText(
+                        this,
+                        if (isEn()) "Invalid NowClass JSON file" else "รูปแบบไฟล์ตารางเรียนไม่ถูกต้อง",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (_: Exception) {
+                Toast.makeText(
+                    this,
+                    if (isEn()) "Failed to read file" else "ไม่สามารถอ่านไฟล์ได้",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -85,8 +196,10 @@ class MainActivity : Activity() {
 
         val tabTheme = findViewById<TextView>(R.id.tab_theme)
         val tabSchedule = findViewById<TextView>(R.id.tab_schedule)
+        val tabSettings = findViewById<TextView>(R.id.tab_settings)
         val sectionTheme = findViewById<LinearLayout>(R.id.section_theme)
         val sectionSchedule = findViewById<LinearLayout>(R.id.section_schedule)
+        val sectionSettings = findViewById<LinearLayout>(R.id.section_settings)
 
         val btnModeAuto = findViewById<TextView>(R.id.btn_mode_auto)
         val btnModeDark = findViewById<TextView>(R.id.btn_mode_dark)
@@ -107,9 +220,24 @@ class MainActivity : Activity() {
 
         val btnAddClass = findViewById<TextView>(R.id.btn_add_class)
         val btnEditTerm = findViewById<TextView>(R.id.btn_edit_term)
-        val btnResetSchedule = findViewById<TextView>(R.id.btn_reset_schedule)
         val btnDiscardChanges = findViewById<TextView>(R.id.btn_discard_changes)
         val btnCommitSchedule = findViewById<TextView>(R.id.btn_commit_schedule)
+
+        // Settings Controls
+        val btnLangTh = findViewById<TextView>(R.id.btn_lang_th)
+        val btnLangEn = findViewById<TextView>(R.id.btn_lang_en)
+        val appSwatchBlue = findViewById<View>(R.id.app_swatch_blue)
+        val appSwatchGold = findViewById<View>(R.id.app_swatch_gold)
+        val appSwatchPurple = findViewById<View>(R.id.app_swatch_purple)
+        val appSwatchGreen = findViewById<View>(R.id.app_swatch_green)
+        val appSwatchPink = findViewById<View>(R.id.app_swatch_pink)
+        val tvAppAccentName = findViewById<TextView>(R.id.tv_app_accent_name)
+        val btnExportJson = findViewById<TextView>(R.id.btn_export_json)
+        val btnImportJson = findViewById<TextView>(R.id.btn_import_json)
+        val btnUpdWifi = findViewById<TextView>(R.id.btn_upd_wifi)
+        val btnUpdAny = findViewById<TextView>(R.id.btn_upd_any)
+        val btnUpdOff = findViewById<TextView>(R.id.btn_upd_off)
+        val btnCheckUpdateNow = findViewById<TextView>(R.id.btn_check_update_now)
 
         fun makeSwatchDrawable(fillHex: String, isSelected: Boolean, ringColor: Int): GradientDrawable {
             return GradientDrawable().apply {
@@ -123,11 +251,63 @@ class MainActivity : Activity() {
             }
         }
 
+        fun applyLocalizedLabels() {
+            val en = isEn()
+            findViewById<TextView>(R.id.tv_app_header_title).text = if (en) "NowClass" else "คาบนี้ (NowClass)"
+            tabTheme.text = if (en) "Widget Style" else "ตกแต่งวิดเจ็ต"
+            tabSchedule.text = if (en) "Schedule" else "ตารางเรียน"
+            tabSettings.text = if (en) "Settings" else "ตั้งค่า"
+
+            findViewById<TextView>(R.id.preview_badge).text = if (en) "Live Preview" else "พรีวิวสด"
+            findViewById<TextView>(R.id.lbl_widget_bg_mode).text = if (en) "Widget Background Mode" else "โหมดสีพื้นหลังวิดเจ็ต"
+            btnModeAuto.text = if (en) "Auto" else "อัตโนมัติ"
+            btnModeDark.text = if (en) "Dark" else "โหมดมืด"
+            btnModeLight.text = if (en) "Light" else "โหมดสว่าง"
+
+            findViewById<TextView>(R.id.lbl_widget_palette).text = if (en) "Widget Accent Palette" else "จานสีไฮไลต์วิดเจ็ต"
+            findViewById<TextView>(R.id.lbl_widget_opacity).text = if (en) "Widget Background Opacity" else "ความทึบพื้นหลังวิดเจ็ต"
+            btnOpSolid.text = if (en) "Solid 92%" else "ทึบ 92%"
+            btnOpSemi.text = if (en) "Semi 75%" else "โปร่ง 75%"
+            btnOpGlass.text = if (en) "Glass 50%" else "ใส 50%"
+            btnSave.text = if (en) "Save & Update Widget" else "บันทึกและอัปเดตวิดเจ็ต"
+
+            findViewById<TextView>(R.id.lbl_term_caption).text = if (en) "Semester Label (Bottom-left)" else "ป้ายภาคการศึกษา (มุมซ้ายล่าง)"
+            btnEditTerm.text = if (en) "Edit Label" else "แก้ไขชื่อภาค"
+            btnAddClass.text = if (en) "+ Add New Class" else "+ เพิ่มรายวิชาใหม่"
+
+            findViewById<TextView>(R.id.lbl_set_lang_title).text = if (en) "App & Widget Language" else "ภาษาของแอปและวิดเจ็ต"
+            findViewById<TextView>(R.id.lbl_set_lang_sub).text = if (en) "Switch language for both app menus and home widgets" else "สลับภาษาเมนูในแอปและข้อความบนวิดเจ็ตได้ทันที"
+            findViewById<TextView>(R.id.lbl_set_accent_title).text = if (en) "App Accent Color" else "สีธีมหลักของแอป"
+            findViewById<TextView>(R.id.lbl_set_accent_sub).text = if (en) "Customize buttons, tabs, and highlights across the app" else "เปลี่ยนสีปุ่มกด แท็บ และไฮไลต์ทั้งหมดในหน้าแอป"
+            findViewById<TextView>(R.id.lbl_set_backup_title).text = if (en) "Backup & Restore (Import / Export)" else "สำรองและกู้คืนตารางเรียน (Import / Export)"
+            findViewById<TextView>(R.id.lbl_set_backup_sub).text = if (en) "Export schedule as .json file or restore from backup" else "ส่งออกเป็นไฟล์ .json เพื่อสำรองข้อมูลหรือแชร์ให้เพื่อน"
+            btnExportJson.text = if (en) "Export (.json)" else "ส่งออก (Export)"
+            btnImportJson.text = if (en) "Import (.json)" else "นำเข้า (Import)"
+
+            findViewById<TextView>(R.id.lbl_set_update_title).text = if (en) "Automatic Update Check" else "การตรวจหาอัปเดตอัตโนมัติ"
+            findViewById<TextView>(R.id.lbl_set_update_sub).text = if (en) "Check GitHub Releases for newer APK versions" else "เช็กเวอร์ชันใหม่จาก GitHub Releases อัตโนมัติ"
+            btnUpdWifi.text = if (en) "Wi-Fi Only" else "เฉพาะ Wi-Fi"
+            btnUpdAny.text = if (en) "Any Network" else "ทุกเครือข่าย"
+            btnUpdOff.text = if (en) "Off" else "ปิด"
+            btnCheckUpdateNow.text = if (en) "Check for Updates Now" else "ตรวจสอบอัปเดตตอนนี้"
+
+            findViewById<TextView>(R.id.lbl_set_about_title).text = "คาบนี้ • NowClass v5.5"
+            findViewById<TextView>(R.id.lbl_set_about_sub).text = if (en) {
+                "Next (v5.6): Pre-class Push Notifications with customizable multi-interval reminders."
+            } else {
+                "เวอร์ชันถัดไป (v5.6): ระบบแจ้งเตือน Push Notification ล่วงหน้าก่อนถึงคาบเรียน (เลือกเตือนหลายช่วงเวลาได้)"
+            }
+
+            btnDiscardChanges.text = if (en) "Discard All" else "ย้อนกลับทั้งหมด"
+            btnCommitSchedule.text = if (en) "Save & Update Widget" else "บันทึกและอัปเดตวิดเจ็ต"
+        }
+
         fun updateUnsavedBanner() {
             val cardUnsaved = findViewById<LinearLayout>(R.id.card_unsaved_changes)
             val tvUnsavedTitle = findViewById<TextView>(R.id.tv_unsaved_title)
             val tvUnsavedSub = findViewById<TextView>(R.id.tv_unsaved_sub)
             val scrollContent = findViewById<LinearLayout>(R.id.main_scroll_content)
+            val appAccent = AppSettings.resolveAppAccentColor(this)
 
             if (pendingChangeCount > 0 && activeTab == "schedule") {
                 val isDark = isSystemDark()
@@ -137,13 +317,22 @@ class MainActivity : Activity() {
                 val discardFg = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
 
                 cardUnsaved.background = makePillDrawable(floatingBg, 24, warnStroke, 2)
-                tvUnsavedTitle.text = "มีการเปลี่ยนแปลงที่ยังไม่บันทึก ($pendingChangeCount รายการ)"
+                tvUnsavedTitle.text = if (isEn()) {
+                    "Unsaved Changes ($pendingChangeCount items)"
+                } else {
+                    "มีการเปลี่ยนแปลงที่ยังไม่บันทึก ($pendingChangeCount รายการ)"
+                }
                 tvUnsavedTitle.setTextColor(if (isDark) Color.parseColor("#F5D08A") else Color.parseColor("#A16A0B"))
+                tvUnsavedSub.text = if (isEn()) {
+                    "Tap Save to apply changes to your home widgets"
+                } else {
+                    "กดบันทึกเพื่ออัปเดตตารางเรียนขึ้นวิดเจ็ตทันที"
+                }
                 tvUnsavedSub.setTextColor(if (isDark) Color.parseColor("#E5E5EA") else Color.parseColor("#3A3A3C"))
 
                 btnDiscardChanges.background = makePillDrawable(discardBg, 18)
                 btnDiscardChanges.setTextColor(discardFg)
-                btnCommitSchedule.background = makePillDrawable(Color.parseColor("#2B7DE9"), 18)
+                btnCommitSchedule.background = makePillDrawable(appAccent, 18)
 
                 cardUnsaved.visibility = View.VISIBLE
                 scrollContent.setPadding(dp(20), dp(20), dp(20), dp(148))
@@ -154,35 +343,43 @@ class MainActivity : Activity() {
         }
 
         fun refreshHeaderAndPreview() {
+            val en = isEn()
             val savedTerm = ScheduleRepository.getTermLabel(this)
-            findViewById<TextView>(R.id.tv_app_header_title).text = "ตารางเรียน (${draftTermLabel.replace("ภาค ", "")})"
+            findViewById<TextView>(R.id.tv_app_header_sub).text = "$draftTermLabel • v5.5"
             findViewById<TextView>(R.id.tv_current_term_display).text =
-                if (draftTermLabel != savedTerm) "$draftTermLabel (แก้ไขแล้ว)" else draftTermLabel
+                if (draftTermLabel != savedTerm) "$draftTermLabel (${if (en) "Edited" else "แก้ไขแล้ว"})" else draftTermLabel
             findViewById<TextView>(R.id.preview_footer).text = savedTerm
 
             val firstSavedClass = ScheduleRepository.getAllClasses(this)
                 .sortedWith(compareBy({ it.dayOfWeek }, { it.startMinutes() }))
                 .firstOrNull()
             if (firstSavedClass != null) {
-                val dayName = ScheduleWidgetProvider.thaiDays[firstSavedClass.dayOfWeek] ?: ""
+                val dayName = AppSettings.getDayName(firstSavedClass.dayOfWeek, en)
                 val countOnDay = ScheduleRepository.getClassesForDay(this, firstSavedClass.dayOfWeek).size
-                findViewById<TextView>(R.id.preview_day).text = "$dayName • $countOnDay คาบ"
+                findViewById<TextView>(R.id.preview_day).text = if (en) "$dayName • $countOnDay Classes" else "$dayName • $countOnDay คาบ"
                 findViewById<TextView>(R.id.preview_title).text = "${firstSavedClass.code} ${firstSavedClass.name}"
-                findViewById<TextView>(R.id.preview_sub).text = "ห้อง ${firstSavedClass.room}  |  ${firstSavedClass.timeRangeStr()}"
+                findViewById<TextView>(R.id.preview_sub).text = if (en) {
+                    "Room ${firstSavedClass.room}  |  ${firstSavedClass.timeRangeStr(true)}"
+                } else {
+                    "ห้อง ${firstSavedClass.room}  |  ${firstSavedClass.timeRangeStr(false)}"
+                }
             }
+            findViewById<TextView>(R.id.preview_countdown).text = if (en) "Starts in 1h 30m" else "อีก 1 ชม. 30 น. เริ่มเรียน"
         }
 
         fun renderScheduleList() {
             val container = findViewById<LinearLayout>(R.id.container_schedule_list)
             container.removeAllViews()
 
-            val activePillFill = Color.parseColor("#2B7DE9")
+            val en = isEn()
+            val appAccent = AppSettings.resolveAppAccentColor(this)
             val subtleFill = Color.parseColor("#1A8E8E93")
             val modifiedFill = if (isSystemDark()) Color.parseColor("#232B3A") else Color.parseColor("#EBF3FE")
             val badgeFill = Color.parseColor("#288E8E93")
 
             var totalCount = 0
-            for ((dayCode, _, dayName) in dayOptions) {
+            for (dayCode in dayCodes) {
+                val dayName = AppSettings.getDayName(dayCode, en)
                 val classes = draftClasses
                     .filter { it.dayOfWeek == dayCode }
                     .sortedBy { it.startMinutes() }
@@ -190,7 +387,7 @@ class MainActivity : Activity() {
                 totalCount += classes.size
 
                 val dayHeader = TextView(this).apply {
-                    text = "$dayName (${classes.size} คาบ)"
+                    text = if (en) "$dayName (${classes.size} classes)" else "$dayName (${classes.size} คาบ)"
                     textSize = 15f
                     setTypeface(null, Typeface.BOLD)
                     setPadding(dp(4), dp(12), dp(4), dp(6))
@@ -203,7 +400,7 @@ class MainActivity : Activity() {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
                         background = if (isModified) {
-                            makePillDrawable(modifiedFill, 20, activePillFill)
+                            makePillDrawable(modifiedFill, 20, appAccent)
                         } else {
                             makePillDrawable(subtleFill, 20)
                         }
@@ -228,7 +425,11 @@ class MainActivity : Activity() {
                     }
 
                     val subTv = TextView(this).apply {
-                        text = "ห้อง ${cls.room}  •  ${cls.timeRangeStr()}"
+                        text = if (en) {
+                            "Room ${cls.room}  •  ${cls.timeRangeStr(true)}"
+                        } else {
+                            "ห้อง ${cls.room}  •  ${cls.timeRangeStr(false)}"
+                        }
                         textSize = 13f
                         alpha = 0.75f
                         setPadding(0, dp(3), 0, 0)
@@ -238,10 +439,10 @@ class MainActivity : Activity() {
                     infoCol.addView(subTv)
 
                     val editBtn = TextView(this).apply {
-                        text = "แก้ไข"
+                        text = if (en) "Edit" else "แก้ไข"
                         textSize = 12f
                         setTypeface(null, Typeface.BOLD)
-                        setTextColor(activePillFill)
+                        setTextColor(appAccent)
                         background = makePillDrawable(badgeFill, 14)
                         setPadding(dp(12), dp(6), dp(12), dp(6))
                         setOnClickListener {
@@ -260,7 +461,7 @@ class MainActivity : Activity() {
                     }
 
                     val delBtn = TextView(this).apply {
-                        text = "ลบ"
+                        text = if (en) "Delete" else "ลบ"
                         textSize = 12f
                         setTypeface(null, Typeface.BOLD)
                         setTextColor(Color.parseColor("#FF453A"))
@@ -274,9 +475,13 @@ class MainActivity : Activity() {
                         }
                         setOnClickListener {
                             showCenterConfirmDialog(
-                                title = "ลบรายวิชา",
-                                message = "ต้องการนำ ${cls.code} ${cls.name} ออกจากตารางเรียนใช่ไหม?",
-                                confirmText = "นำออก",
+                                title = if (en) "Remove Class" else "ลบรายวิชา",
+                                message = if (en) {
+                                    "Remove ${cls.code} ${cls.name} from your schedule?"
+                                } else {
+                                    "ต้องการนำ ${cls.code} ${cls.name} ออกจากตารางเรียนใช่ไหม?"
+                                },
+                                confirmText = if (en) "Remove" else "นำออก",
                                 isDestructive = true
                             ) {
                                 draftClasses.removeAll { it.id == cls.id }
@@ -296,32 +501,110 @@ class MainActivity : Activity() {
                 }
             }
 
+            // Rich Interactive Empty State Card (No default preset reset)
             if (totalCount == 0) {
-                val emptyTv = TextView(this).apply {
-                    text = "ยังไม่มีรายวิชาในตาราง กดปุ่ม '+ เพิ่มรายวิชาใหม่' ด้านบนได้เลย"
-                    gravity = Gravity.CENTER
-                    textSize = 14f
-                    alpha = 0.65f
-                    setPadding(dp(16), dp(32), dp(16), dp(32))
+                val emptyCard = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    background = makePillDrawable(subtleFill, 24)
+                    setPadding(dp(22), dp(28), dp(22), dp(26))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        topMargin = dp(8)
+                    }
                 }
-                container.addView(emptyTv)
+
+                val emptyTitle = TextView(this).apply {
+                    text = if (en) "No Classes Scheduled Yet" else "ตอนนี้ยังไม่มีคาบเรียนในตาราง"
+                    textSize = 18f
+                    setTypeface(null, Typeface.BOLD)
+                    gravity = Gravity.CENTER
+                }
+
+                val emptyDesc = TextView(this).apply {
+                    text = if (en) {
+                        "Tap '+ Add New Class' above to create your first subject, or import a backup schedule file (.json) right away."
+                    } else {
+                        "กดปุ่ม '+ เพิ่มรายวิชาใหม่' ด้านบนเพื่อสร้างวิชาแรก หรือนำเข้าไฟล์ตารางเรียนที่สำรองไว้ (.json) ได้ทันที"
+                    }
+                    textSize = 14f
+                    alpha = 0.75f
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(8), 0, dp(18))
+                }
+
+                val emptyActionsRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    weightSum = 2f
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                }
+
+                val quickAddBtn = TextView(this).apply {
+                    text = if (en) "+ Add Class" else "+ เพิ่มคาบเรียน"
+                    textSize = 14f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.WHITE)
+                    gravity = Gravity.CENTER
+                    background = makePillDrawable(appAccent, 18)
+                    layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                        marginEnd = dp(6)
+                    }
+                    setOnClickListener {
+                        btnAddClass.performClick()
+                    }
+                }
+
+                val quickImportBtn = TextView(this).apply {
+                    text = if (en) "Import File" else "นำเข้าไฟล์ (Import)"
+                    textSize = 14f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(appAccent)
+                    gravity = Gravity.CENTER
+                    background = makePillDrawable(badgeFill, 18, appAccent, 1)
+                    layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                        marginStart = dp(6)
+                    }
+                    setOnClickListener {
+                        launchImportFilePicker()
+                    }
+                }
+
+                emptyActionsRow.addView(quickAddBtn)
+                emptyActionsRow.addView(quickImportBtn)
+
+                emptyCard.addView(emptyTitle)
+                emptyCard.addView(emptyDesc)
+                emptyCard.addView(emptyActionsRow)
+                container.addView(emptyCard)
             }
         }
 
         fun refreshUI() {
             ThemeHelper.savePrefs(this, currentMode, currentAccent, currentOpacity)
+            applyLocalizedLabels()
+
             val colors = ThemeHelper.resolveColors(this)
-            val activePillFill = Color.parseColor("#2B7DE9")
+            val appAccent = AppSettings.resolveAppAccentColor(this)
             val inactivePillFill = Color.parseColor("#248E8E93")
+            val en = isEn()
 
-            val isThemeTab = (activeTab == "theme")
-            tabTheme.background = makePillDrawable(if (isThemeTab) activePillFill else inactivePillFill, 22)
-            tabTheme.setTextColor(if (isThemeTab) Color.WHITE else Color.parseColor("#8E8E93"))
-            tabSchedule.background = makePillDrawable(if (!isThemeTab) activePillFill else inactivePillFill, 22)
-            tabSchedule.setTextColor(if (!isThemeTab) Color.WHITE else Color.parseColor("#8E8E93"))
+            tabTheme.background = makePillDrawable(if (activeTab == "theme") appAccent else inactivePillFill, 21)
+            tabTheme.setTextColor(if (activeTab == "theme") Color.WHITE else Color.parseColor("#8E8E93"))
 
-            sectionTheme.visibility = if (isThemeTab) View.VISIBLE else View.GONE
-            sectionSchedule.visibility = if (!isThemeTab) View.VISIBLE else View.GONE
+            tabSchedule.background = makePillDrawable(if (activeTab == "schedule") appAccent else inactivePillFill, 21)
+            tabSchedule.setTextColor(if (activeTab == "schedule") Color.WHITE else Color.parseColor("#8E8E93"))
+
+            tabSettings.background = makePillDrawable(if (activeTab == "settings") appAccent else inactivePillFill, 21)
+            tabSettings.setTextColor(if (activeTab == "settings") Color.WHITE else Color.parseColor("#8E8E93"))
+
+            sectionTheme.visibility = if (activeTab == "theme") View.VISIBLE else View.GONE
+            sectionSchedule.visibility = if (activeTab == "schedule") View.VISIBLE else View.GONE
+            sectionSettings.visibility = if (activeTab == "settings") View.VISIBLE else View.GONE
 
             val previewCard = findViewById<LinearLayout>(R.id.preview_card)
             previewCard.background = makePillDrawable(colors.bgColor, 24)
@@ -338,38 +621,77 @@ class MainActivity : Activity() {
 
             for ((key, btn) in listOf("auto" to btnModeAuto, "dark" to btnModeDark, "light" to btnModeLight)) {
                 val selected = (key == currentMode)
-                btn.background = makePillDrawable(if (selected) activePillFill else inactivePillFill)
+                btn.background = makePillDrawable(if (selected) appAccent else inactivePillFill)
                 btn.setTextColor(if (selected) Color.WHITE else Color.parseColor("#8E8E93"))
             }
 
             for ((key, btn) in listOf("solid" to btnOpSolid, "semi" to btnOpSemi, "glass" to btnOpGlass)) {
                 val selected = (key == currentOpacity)
-                btn.background = makePillDrawable(if (selected) activePillFill else inactivePillFill)
+                btn.background = makePillDrawable(if (selected) appAccent else inactivePillFill)
                 btn.setTextColor(if (selected) Color.WHITE else Color.parseColor("#8E8E93"))
             }
 
-            swatchGold.background = makeSwatchDrawable("#F5D08A", currentAccent == "gold", activePillFill)
-            swatchBlue.background = makeSwatchDrawable("#64A8FF", currentAccent == "blue", activePillFill)
-            swatchPurple.background = makeSwatchDrawable("#C4B5FD", currentAccent == "purple", activePillFill)
-            swatchGreen.background = makeSwatchDrawable("#6EE7B7", currentAccent == "green", activePillFill)
-            swatchPink.background = makeSwatchDrawable("#F9A8D4", currentAccent == "pink", activePillFill)
+            swatchGold.background = makeSwatchDrawable("#F5D08A", currentAccent == "gold", appAccent)
+            swatchBlue.background = makeSwatchDrawable("#64A8FF", currentAccent == "blue", appAccent)
+            swatchPurple.background = makeSwatchDrawable("#C4B5FD", currentAccent == "purple", appAccent)
+            swatchGreen.background = makeSwatchDrawable("#6EE7B7", currentAccent == "green", appAccent)
+            swatchPink.background = makeSwatchDrawable("#F9A8D4", currentAccent == "pink", appAccent)
 
             tvColorName.text = when (currentAccent) {
-                "blue" -> "ฟ้า One UI"
-                "purple" -> "ม่วงพาสเทล"
-                "green" -> "เขียวมิ้นต์"
-                "pink" -> "ชมพูโรส"
-                else -> "ครีมอุ่น"
+                "blue" -> if (en) "One UI Blue" else "ฟ้า One UI"
+                "purple" -> if (en) "Pastel Purple" else "ม่วงพาสเทล"
+                "green" -> if (en) "Mint Green" else "เขียวมิ้นต์"
+                "pink" -> if (en) "Rose Pink" else "ชมพูโรส"
+                else -> if (en) "Warm Cream" else "ครีมอุ่น"
             }
 
-            btnSave.background = makePillDrawable(activePillFill, 26)
-            btnAddClass.background = makePillDrawable(activePillFill, 25)
+            btnSave.background = makePillDrawable(appAccent, 26)
+            btnAddClass.background = makePillDrawable(appAccent, 25)
             btnEditTerm.background = makePillDrawable(inactivePillFill, 18)
-            btnResetSchedule.background = makePillDrawable(inactivePillFill, 22)
+
+            // Settings Tab Visuals
+            btnLangTh.background = makePillDrawable(if (!en) appAccent else inactivePillFill, 18)
+            btnLangTh.setTextColor(if (!en) Color.WHITE else Color.parseColor("#8E8E93"))
+            btnLangEn.background = makePillDrawable(if (en) appAccent else inactivePillFill, 18)
+            btnLangEn.setTextColor(if (en) Color.WHITE else Color.parseColor("#8E8E93"))
+
+            val selAppAccent = AppSettings.getAppAccent(this)
+            appSwatchBlue.background = makeSwatchDrawable("#2B7DE9", selAppAccent == "blue", appAccent)
+            appSwatchGold.background = makeSwatchDrawable("#D49B35", selAppAccent == "gold", appAccent)
+            appSwatchPurple.background = makeSwatchDrawable("#8B5CF6", selAppAccent == "purple", appAccent)
+            appSwatchGreen.background = makeSwatchDrawable("#10B981", selAppAccent == "green", appAccent)
+            appSwatchPink.background = makeSwatchDrawable("#EC4899", selAppAccent == "pink", appAccent)
+
+            tvAppAccentName.text = when (selAppAccent) {
+                "gold" -> if (en) "Warm Amber" else "ทองอำพัน"
+                "purple" -> if (en) "Royal Purple" else "ม่วงไวโอเล็ต"
+                "green" -> if (en) "Emerald Mint" else "เขียวมรกต"
+                "pink" -> if (en) "Rose Pink" else "ชมพูโรส"
+                else -> if (en) "One UI Blue" else "ฟ้า One UI"
+            }
+
+            btnExportJson.background = makePillDrawable(appAccent, 18)
+            btnImportJson.background = makePillDrawable(inactivePillFill, 18, appAccent, 1)
+            btnImportJson.setTextColor(appAccent)
+
+            val autoUpd = AppSettings.isAutoUpdateEnabled(this)
+            val wifiOnly = AppSettings.isWifiOnlyUpdate(this)
+
+            btnUpdWifi.background = makePillDrawable(if (autoUpd && wifiOnly) appAccent else inactivePillFill, 16)
+            btnUpdWifi.setTextColor(if (autoUpd && wifiOnly) Color.WHITE else Color.parseColor("#8E8E93"))
+
+            btnUpdAny.background = makePillDrawable(if (autoUpd && !wifiOnly) appAccent else inactivePillFill, 16)
+            btnUpdAny.setTextColor(if (autoUpd && !wifiOnly) Color.WHITE else Color.parseColor("#8E8E93"))
+
+            btnUpdOff.background = makePillDrawable(if (!autoUpd) appAccent else inactivePillFill, 16)
+            btnUpdOff.setTextColor(if (!autoUpd) Color.WHITE else Color.parseColor("#8E8E93"))
+
+            btnCheckUpdateNow.background = makePillDrawable(inactivePillFill, 18)
+            btnCheckUpdateNow.setTextColor(appAccent)
 
             refreshHeaderAndPreview()
             updateUnsavedBanner()
-            if (!isThemeTab) {
+            if (activeTab == "schedule") {
                 renderScheduleList()
             }
         }
@@ -381,29 +703,36 @@ class MainActivity : Activity() {
             renderScheduleList()
             refreshHeaderAndPreview()
             ScheduleWidgetProvider.updateAllWidgets(this)
-            Toast.makeText(this, "บันทึกตารางเรียนและอัปเดตวิดเจ็ตเรียบร้อย!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                if (isEn()) "Schedule saved & widgets updated!" else "บันทึกตารางเรียนและอัปเดตวิดเจ็ตเรียบร้อย!",
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
-        tabTheme.setOnClickListener {
-            if (activeTab == "schedule" && pendingChangeCount > 0) {
+        fun switchTabWithGuard(targetTab: String) {
+            if (activeTab == "schedule" && targetTab != "schedule" && pendingChangeCount > 0) {
                 showUnsavedGuardDialog(
                     onSaveNow = {
                         commitAllStagedChanges()
-                        activeTab = "theme"
+                        activeTab = targetTab
                         refreshUI()
                     },
                     onDiscard = {
                         loadSavedIntoDraft()
-                        activeTab = "theme"
+                        activeTab = targetTab
                         refreshUI()
                     }
                 )
             } else {
-                activeTab = "theme"
+                activeTab = targetTab
                 refreshUI()
             }
         }
-        tabSchedule.setOnClickListener { activeTab = "schedule"; refreshUI() }
+
+        tabTheme.setOnClickListener { switchTabWithGuard("theme") }
+        tabSchedule.setOnClickListener { switchTabWithGuard("schedule") }
+        tabSettings.setOnClickListener { switchTabWithGuard("settings") }
 
         btnModeAuto.setOnClickListener { currentMode = "auto"; refreshUI() }
         btnModeDark.setOnClickListener { currentMode = "dark"; refreshUI() }
@@ -422,7 +751,11 @@ class MainActivity : Activity() {
         btnSave.setOnClickListener {
             refreshUI()
             ScheduleWidgetProvider.updateAllWidgets(this)
-            Toast.makeText(this, "บันทึกธีมและอัปเดตวิดเจ็ตเรียบร้อย!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                if (isEn()) "Widget theme saved & updated!" else "บันทึกธีมและอัปเดตวิดเจ็ตเรียบร้อย!",
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
         btnAddClass.setOnClickListener {
@@ -447,46 +780,80 @@ class MainActivity : Activity() {
             }
         }
 
-        // One-tap Save & Update Widget (No redundant confirmation pop-up)
         btnCommitSchedule.setOnClickListener {
             commitAllStagedChanges()
         }
 
-        // Discard All keeps center confirmation pop-up to prevent accidental loss
         btnDiscardChanges.setOnClickListener {
             showCenterConfirmDialog(
-                title = "ย้อนกลับทั้งหมด",
-                message = "ต้องการยกเลิกการเปลี่ยนแปลงทั้ง $pendingChangeCount รายการ และกลับไปใช้ข้อมูลล่าสุดที่บันทึกไว้ใช่ไหม?",
-                confirmText = "ย้อนกลับ",
+                title = if (isEn()) "Discard All Changes" else "ย้อนกลับทั้งหมด",
+                message = if (isEn()) {
+                    "Discard all $pendingChangeCount pending changes and revert to your last saved schedule?"
+                } else {
+                    "ต้องการยกเลิกการเปลี่ยนแปลงทั้ง $pendingChangeCount รายการ และกลับไปใช้ข้อมูลล่าสุดที่บันทึกไว้ใช่ไหม?"
+                },
+                confirmText = if (isEn()) "Discard" else "ย้อนกลับ",
                 isDestructive = true
             ) {
                 loadSavedIntoDraft()
                 updateUnsavedBanner()
                 renderScheduleList()
                 refreshHeaderAndPreview()
-                Toast.makeText(this, "ย้อนกลับเป็นตารางเดิมแล้ว", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this,
+                    if (isEn()) "Reverted to saved schedule" else "ย้อนกลับเป็นตารางเดิมแล้ว",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
 
-        btnResetSchedule.setOnClickListener {
-            showCenterConfirmDialog(
-                title = "รีเซ็ตเป็นตารางเริ่มต้น",
-                message = "ต้องการดึงรายวิชาภาค 2/2569 เริ่มต้นกลับมาใส่ในรายการใช่ไหม?",
-                confirmText = "ดึงค่าเริ่มต้น",
-                isDestructive = true
-            ) {
-                draftClasses = ScheduleRepository.getDefaultSeedClasses().toMutableList()
-                draftTermLabel = "ภาค 2/2569"
-                modifiedIds.clear()
-                pendingChangeCount++
-                updateUnsavedBanner()
-                renderScheduleList()
-                refreshHeaderAndPreview()
-            }
+        // Settings Listeners
+        btnLangTh.setOnClickListener {
+            AppSettings.setLanguage(this, "th")
+            refreshUI()
+            ScheduleWidgetProvider.updateAllWidgets(this)
+        }
+        btnLangEn.setOnClickListener {
+            AppSettings.setLanguage(this, "en")
+            refreshUI()
+            ScheduleWidgetProvider.updateAllWidgets(this)
+        }
+
+        appSwatchBlue.setOnClickListener { AppSettings.setAppAccent(this, "blue"); refreshUI() }
+        appSwatchGold.setOnClickListener { AppSettings.setAppAccent(this, "gold"); refreshUI() }
+        appSwatchPurple.setOnClickListener { AppSettings.setAppAccent(this, "purple"); refreshUI() }
+        appSwatchGreen.setOnClickListener { AppSettings.setAppAccent(this, "green"); refreshUI() }
+        appSwatchPink.setOnClickListener { AppSettings.setAppAccent(this, "pink"); refreshUI() }
+
+        btnExportJson.setOnClickListener { launchExportFilePicker() }
+        btnImportJson.setOnClickListener { launchImportFilePicker() }
+
+        btnUpdWifi.setOnClickListener {
+            AppSettings.setAutoUpdateEnabled(this, true)
+            AppSettings.setWifiOnlyUpdate(this, true)
+            refreshUI()
+        }
+        btnUpdAny.setOnClickListener {
+            AppSettings.setAutoUpdateEnabled(this, true)
+            AppSettings.setWifiOnlyUpdate(this, false)
+            refreshUI()
+        }
+        btnUpdOff.setOnClickListener {
+            AppSettings.setAutoUpdateEnabled(this, false)
+            refreshUI()
+        }
+
+        btnCheckUpdateNow.setOnClickListener {
+            Toast.makeText(
+                this,
+                if (isEn()) "Checking GitHub Releases..." else "กำลังตรวจสอบเวอร์ชันล่าสุด...",
+                Toast.LENGTH_SHORT
+            ).show()
+            checkGitHubReleaseUpdate(manualTrigger = true)
         }
 
         refreshUI()
-        checkGitHubReleaseUpdate()
+        checkGitHubReleaseUpdate(manualTrigger = false)
     }
 
     @Deprecated("Deprecated in Java")
@@ -496,7 +863,11 @@ class MainActivity : Activity() {
                 onSaveNow = {
                     ScheduleRepository.commitBatchChanges(this, draftClasses, draftTermLabel)
                     ScheduleWidgetProvider.updateAllWidgets(this)
-                    Toast.makeText(this, "บันทึกและอัปเดตวิดเจ็ตเรียบร้อย!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        this,
+                        if (isEn()) "Saved & updated!" else "บันทึกและอัปเดตวิดเจ็ตเรียบร้อย!",
+                        Toast.LENGTH_SHORT
+                    ).show()
                     finish()
                 },
                 onDiscard = {
@@ -509,19 +880,24 @@ class MainActivity : Activity() {
     }
 
     private fun showUnsavedGuardDialog(onSaveNow: () -> Unit, onDiscard: () -> Unit) {
+        val en = isEn()
         val isDark = isSystemDark()
         val titleColor = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
         val msgColor = if (isDark) Color.parseColor("#D1D1D6") else Color.parseColor("#3A3A3C")
         val (dialog, card) = createStyledDialog(Gravity.CENTER)
 
         val tvTitle = TextView(this).apply {
-            text = "คุณยังไม่ได้กดบันทึกตารางเรียน"
+            text = if (en) "Unsaved Schedule Changes" else "คุณยังไม่ได้กดบันทึกตารางเรียน"
             textSize = 19f
             setTypeface(null, Typeface.BOLD)
             setTextColor(titleColor)
         }
         val tvMsg = TextView(this).apply {
-            text = "คุณมีการเปลี่ยนแปลงทั้งหมด $pendingChangeCount รายการ ต้องการบันทึกและอัปเดตวิดเจ็ตก่อนออกจากหน้านี้ใช่ไหม?"
+            text = if (en) {
+                "You have $pendingChangeCount unsaved changes. Save and update your widgets before leaving?"
+            } else {
+                "คุณมีการเปลี่ยนแปลงทั้งหมด $pendingChangeCount รายการ ต้องการบันทึกและอัปเดตวิดเจ็ตก่อนออกจากหน้านี้ใช่ไหม?"
+            }
             textSize = 15f
             setTextColor(msgColor)
             setPadding(0, dp(10), 0, dp(6))
@@ -530,8 +906,8 @@ class MainActivity : Activity() {
         card.addView(tvMsg)
 
         val actions = buildDialogActionRow(
-            cancelText = "ละทิ้ง (ย้อนกลับ)",
-            confirmText = "บันทึกเลย",
+            cancelText = if (en) "Discard" else "ละทิ้ง (ย้อนกลับ)",
+            confirmText = if (en) "Save Now" else "บันทึกเลย",
             isDestructive = false,
             isDark = isDark,
             onCancel = {
@@ -632,7 +1008,7 @@ class MainActivity : Activity() {
     ): LinearLayout {
         val cancelBg = if (isDark) Color.parseColor("#2C2C2E") else Color.parseColor("#E5E5EA")
         val cancelFg = if (isDark) Color.parseColor("#E5E5EA") else Color.parseColor("#3A3A3C")
-        val confirmBg = if (isDestructive) Color.parseColor("#FF453A") else Color.parseColor("#2B7DE9")
+        val confirmBg = if (isDestructive) Color.parseColor("#FF453A") else AppSettings.resolveAppAccentColor(this)
 
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -677,11 +1053,12 @@ class MainActivity : Activity() {
     }
 
     private fun showOneUIClassEditorDialog(existing: ClassItem?, onDone: (ClassItem) -> Unit) {
+        val en = isEn()
         val isDark = isSystemDark()
         val titleColor = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
         val labelColor = if (isDark) Color.parseColor("#AEAEB2") else Color.parseColor("#636366")
         val pillUnselectedBg = if (isDark) Color.parseColor("#2C2C2E") else Color.parseColor("#F2F2F7")
-        val pillSelectedBg = Color.parseColor("#2B7DE9")
+        val pillSelectedBg = AppSettings.resolveAppAccentColor(this)
 
         val (dialog, card) = createStyledDialog(Gravity.BOTTOM)
 
@@ -693,7 +1070,7 @@ class MainActivity : Activity() {
         }
 
         val tvTitle = TextView(this).apply {
-            text = if (existing == null) "เพิ่มรายวิชาใหม่" else "แก้ไขรายวิชา"
+            text = if (existing == null) (if (en) "Add New Class" else "เพิ่มรายวิชาใหม่") else (if (en) "Edit Class" else "แก้ไขรายวิชา")
             textSize = 20f
             setTypeface(null, Typeface.BOLD)
             setTextColor(titleColor)
@@ -702,8 +1079,6 @@ class MainActivity : Activity() {
 
         var selectedDay = existing?.dayOfWeek ?: Calendar.MONDAY
         val tvDayHeader = TextView(this).apply {
-            val fullDay = dayOptions.firstOrNull { it.first == selectedDay }?.third ?: "วันจันทร์"
-            text = "วันเรียน • เลือกอยู่: $fullDay"
             textSize = 13f
             setTypeface(null, Typeface.BOLD)
             setTextColor(pillSelectedBg)
@@ -718,8 +1093,8 @@ class MainActivity : Activity() {
         val dayButtons = mutableListOf<Pair<Int, TextView>>()
 
         fun refreshDayPills() {
-            val fullDay = dayOptions.firstOrNull { it.first == selectedDay }?.third ?: ""
-            tvDayHeader.text = "วันเรียน • เลือกอยู่: $fullDay"
+            val fullDay = AppSettings.getDayName(selectedDay, en)
+            tvDayHeader.text = if (en) "Day • Selected: $fullDay" else "วันเรียน • เลือกอยู่: $fullDay"
             for ((code, btn) in dayButtons) {
                 val active = (code == selectedDay)
                 btn.background = makePillDrawable(if (active) pillSelectedBg else pillUnselectedBg, 14)
@@ -727,10 +1102,10 @@ class MainActivity : Activity() {
             }
         }
 
-        for ((dayCode, shortLabel, _) in dayOptions) {
+        for (dayCode in dayCodes) {
             val btn = TextView(this).apply {
-                text = shortLabel
-                textSize = 13f
+                text = getShortDayLabel(dayCode)
+                textSize = 12f
                 setTypeface(null, Typeface.BOLD)
                 gravity = Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(0, dp(38), 1f).apply {
@@ -748,9 +1123,24 @@ class MainActivity : Activity() {
         refreshDayPills()
         content.addView(dayRow)
 
-        val (codeBox, etCode) = buildLabeledInputBox("รหัสวิชา", "เช่น CDM2403", existing?.code ?: "", isDark)
-        val (nameBox, etName) = buildLabeledInputBox("ชื่อวิชา", "เช่น การสื่อสารเพื่อจัดการความสัมพันธ์", existing?.name ?: "", isDark)
-        val (roomBox, etRoom) = buildLabeledInputBox("ห้องเรียน / ตึกเรียน", "เช่น SKB502", existing?.room ?: "", isDark)
+        val (codeBox, etCode) = buildLabeledInputBox(
+            if (en) "Subject Code" else "รหัสวิชา",
+            if (en) "e.g. CDM2403" else "เช่น CDM2403",
+            existing?.code ?: "",
+            isDark
+        )
+        val (nameBox, etName) = buildLabeledInputBox(
+            if (en) "Subject Name" else "ชื่อวิชา",
+            if (en) "e.g. Relationship Management" else "เช่น การสื่อสารเพื่อจัดการความสัมพันธ์",
+            existing?.name ?: "",
+            isDark
+        )
+        val (roomBox, etRoom) = buildLabeledInputBox(
+            if (en) "Room / Building" else "ห้องเรียน / ตึกเรียน",
+            if (en) "e.g. SKB502" else "เช่น SKB502",
+            existing?.room ?: "",
+            isDark
+        )
 
         content.addView(codeBox)
         content.addView(nameBox)
@@ -781,13 +1171,13 @@ class MainActivity : Activity() {
             }
         }
         val tvStartHeader = TextView(this).apply {
-            text = "เวลาเริ่มเรียน"
+            text = if (en) "Start Time" else "เวลาเริ่มเรียน"
             textSize = 12f
             setTypeface(null, Typeface.BOLD)
             setTextColor(labelColor)
         }
         val tvStartValue = TextView(this).apply {
-            text = String.format("%02d:%02d น.", startH, startM)
+            text = String.format("%02d:%02d", startH, startM) + if (en) "" else " น."
             textSize = 18f
             setTypeface(null, Typeface.BOLD)
             setTextColor(pillSelectedBg)
@@ -799,7 +1189,7 @@ class MainActivity : Activity() {
             TimePickerDialog(this, { _, h, m ->
                 startH = h
                 startM = m
-                tvStartValue.text = String.format("%02d:%02d น.", startH, startM)
+                tvStartValue.text = String.format("%02d:%02d", startH, startM) + if (en) "" else " น."
             }, startH, startM, true).show()
         }
 
@@ -812,13 +1202,13 @@ class MainActivity : Activity() {
             }
         }
         val tvEndHeader = TextView(this).apply {
-            text = "เวลาเลิกเรียน"
+            text = if (en) "End Time" else "เวลาเลิกเรียน"
             textSize = 12f
             setTypeface(null, Typeface.BOLD)
             setTextColor(labelColor)
         }
         val tvEndValue = TextView(this).apply {
-            text = String.format("%02d:%02d น.", endH, endM)
+            text = String.format("%02d:%02d", endH, endM) + if (en) "" else " น."
             textSize = 18f
             setTypeface(null, Typeface.BOLD)
             setTextColor(pillSelectedBg)
@@ -830,7 +1220,7 @@ class MainActivity : Activity() {
             TimePickerDialog(this, { _, h, m ->
                 endH = h
                 endM = m
-                tvEndValue.text = String.format("%02d:%02d น.", endH, endM)
+                tvEndValue.text = String.format("%02d:%02d", endH, endM) + if (en) "" else " น."
             }, endH, endM, true).show()
         }
 
@@ -839,14 +1229,14 @@ class MainActivity : Activity() {
         content.addView(timeRow)
 
         val actions = buildDialogActionRow(
-            cancelText = "ยกเลิก",
-            confirmText = "ตกลง",
+            cancelText = if (en) "Cancel" else "ยกเลิก",
+            confirmText = if (en) "Done" else "ตกลง",
             isDestructive = false,
             isDark = isDark,
             onCancel = { dialog.dismiss() },
             onConfirm = {
                 val code = etCode.text.toString().trim().ifEmpty { "SUBJ" }
-                val name = etName.text.toString().trim().ifEmpty { "รายวิชาใหม่" }
+                val name = etName.text.toString().trim().ifEmpty { if (en) "New Subject" else "รายวิชาใหม่" }
                 val room = etRoom.text.toString().trim().ifEmpty { "-" }
 
                 val item = ClassItem(
@@ -872,12 +1262,13 @@ class MainActivity : Activity() {
     }
 
     private fun showOneUITermEditorDialog(currentTerm: String, onDone: (String) -> Unit) {
+        val en = isEn()
         val isDark = isSystemDark()
         val titleColor = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
         val (dialog, card) = createStyledDialog(Gravity.BOTTOM)
 
         val tvTitle = TextView(this).apply {
-            text = "แก้ไขชื่อภาคการศึกษา"
+            text = if (en) "Edit Semester Label" else "แก้ไขชื่อภาคการศึกษา"
             textSize = 20f
             setTypeface(null, Typeface.BOLD)
             setTextColor(titleColor)
@@ -885,21 +1276,21 @@ class MainActivity : Activity() {
         card.addView(tvTitle)
 
         val (termBox, etTerm) = buildLabeledInputBox(
-            label = "ชื่อภาคการศึกษา (แสดงมุมซ้ายล่างของวิดเจ็ต)",
-            hintText = "เช่น ภาค 1/2570",
+            label = if (en) "Semester Label (Shown bottom-left on widget)" else "ชื่อภาคการศึกษา (แสดงมุมซ้ายล่างของวิดเจ็ต)",
+            hintText = if (en) "e.g. Term 1/2027" else "เช่น ภาค 1/2570",
             initialValue = currentTerm,
             isDark = isDark
         )
         card.addView(termBox)
 
         val actions = buildDialogActionRow(
-            cancelText = "ยกเลิก",
-            confirmText = "ตกลง",
+            cancelText = if (en) "Cancel" else "ยกเลิก",
+            confirmText = if (en) "Done" else "ตกลง",
             isDestructive = false,
             isDark = isDark,
             onCancel = { dialog.dismiss() },
             onConfirm = {
-                val updated = etTerm.text.toString().trim().ifEmpty { "ตารางเรียน" }
+                val updated = etTerm.text.toString().trim().ifEmpty { "NowClass" }
                 dialog.dismiss()
                 onDone(updated)
             }
@@ -915,6 +1306,7 @@ class MainActivity : Activity() {
         isDestructive: Boolean,
         onConfirmed: () -> Unit
     ) {
+        val en = isEn()
         val isDark = isSystemDark()
         val titleColor = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
         val msgColor = if (isDark) Color.parseColor("#D1D1D6") else Color.parseColor("#3A3A3C")
@@ -936,7 +1328,7 @@ class MainActivity : Activity() {
         card.addView(tvMsg)
 
         val actions = buildDialogActionRow(
-            cancelText = "ยกเลิก",
+            cancelText = if (en) "Cancel" else "ยกเลิก",
             confirmText = confirmText,
             isDestructive = isDestructive,
             isDark = isDark,
@@ -950,7 +1342,26 @@ class MainActivity : Activity() {
         dialog.show()
     }
 
-    private fun checkGitHubReleaseUpdate() {
+    private fun isWifiConnected(): Boolean {
+        return try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val network = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun checkGitHubReleaseUpdate(manualTrigger: Boolean) {
+        if (!manualTrigger) {
+            if (!AppSettings.isAutoUpdateEnabled(this)) return
+            if (AppSettings.isWifiOnlyUpdate(this) && !isWifiConnected()) return
+        }
+
+        val appAccent = AppSettings.resolveAppAccentColor(this)
+        val en = isEn()
+
         thread {
             try {
                 val url = URL("https://api.github.com/repos/polatae/schedule-widget-v3/releases/latest")
@@ -965,8 +1376,8 @@ class MainActivity : Activity() {
                     val json = JSONObject(body)
                     val tagName = json.optString("tag_name", "")
                     val latestVerNum = tagName.removePrefix("v").toDoubleOrNull() ?: 0.0
-                    val currentVerName = packageManager.getPackageInfo(packageName, 0).versionName ?: "5.4"
-                    val currentVerNum = currentVerName.toDoubleOrNull() ?: 5.4
+                    val currentVerName = packageManager.getPackageInfo(packageName, 0).versionName ?: "5.5"
+                    val currentVerNum = currentVerName.toDoubleOrNull() ?: 5.5
 
                     if (latestVerNum > currentVerNum) {
                         var apkDownloadUrl = json.optString("html_url", "https://github.com/polatae/schedule-widget-v3/releases/latest")
@@ -985,18 +1396,39 @@ class MainActivity : Activity() {
                         runOnUiThread {
                             val banner = findViewById<LinearLayout>(R.id.banner_update)
                             val tvTitle = findViewById<TextView>(R.id.tv_update_title)
+                            val tvSub = findViewById<TextView>(R.id.tv_update_sub)
                             val btnDownload = findViewById<TextView>(R.id.btn_download_update)
 
-                            tvTitle.text = "พบเวอร์ชันใหม่ ($tagName) บน GitHub!"
-                            btnDownload.background = makePillDrawable(Color.parseColor("#2B7DE9"), 18)
+                            tvTitle.text = if (en) "New Version ($tagName) Available!" else "พบเวอร์ชันใหม่ ($tagName) บน GitHub!"
+                            tvTitle.setTextColor(appAccent)
+                            tvSub.text = if (en) "Tap to download the latest APK" else "แตะเพื่อดาวน์โหลดไฟล์ APK ล่าสุด"
+                            btnDownload.text = if (en) "Update" else "อัปเดต"
+                            btnDownload.background = makePillDrawable(appAccent, 18)
                             btnDownload.setOnClickListener {
                                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(apkDownloadUrl)))
                             }
                             banner.visibility = View.VISIBLE
                         }
+                    } else if (manualTrigger) {
+                        runOnUiThread {
+                            Toast.makeText(
+                                this,
+                                if (en) "You're already on the latest version (v$currentVerName)" else "คุณใช้งานเวอร์ชันล่าสุดอยู่แล้ว (v$currentVerName)",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     }
                 }
             } catch (_: Exception) {
+                if (manualTrigger) {
+                    runOnUiThread {
+                        Toast.makeText(
+                            this,
+                            if (en) "Unable to reach GitHub right now" else "ไม่สามารถเชื่อมต่อเพื่อเช็กอัปเดตได้ในขณะนี้",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
             }
         }
     }

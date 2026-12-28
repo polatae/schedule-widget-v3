@@ -11,9 +11,9 @@ android {
         applicationId = "com.polatae.schedulewidget"
         minSdk = 26
         targetSdk = 34
-        versionCode = 15
-        versionName = "5.4"
-        setProperty("archivesBaseName", "ScheduleWidget-v$versionName")
+        versionCode = 16
+        versionName = "5.5"
+        setProperty("archivesBaseName", "NowClass-v$versionName")
     }
 
     signingConfigs {

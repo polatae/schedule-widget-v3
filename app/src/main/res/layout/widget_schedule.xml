@@ -7,13 +7,14 @@
     android:orientation="vertical"
     android:paddingLeft="14dp"
     android:paddingRight="14dp"
-    android:paddingTop="11dp"
-    android:paddingBottom="11dp">
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
 
-    <!-- Compact Header Row -->
+    <!-- Ultra-Compact Header Row -->
     <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:paddingBottom="2dp">
 
         <TextView
             android:id="@+id/tv_day_label"
@@ -33,10 +34,10 @@
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:background="@drawable/bg_badge_rounded"
-            android:paddingLeft="10dp"
-            android:paddingRight="10dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
+            android:paddingLeft="9dp"
+            android:paddingRight="9dp"
+            android:paddingTop="1dp"
+            android:paddingBottom="1dp"
             android:text="คาบต่อไป"
             android:textColor="#FFFFFF"
             android:textSize="10sp"
@@ -74,14 +75,14 @@
                     android:maxLines="2"
                     android:text="CDM4215 สื่อกับผู้มีชื่อเสียง"
                     android:textColor="#FFFFFF"
-                    android:textSize="18sp"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tv_room_info"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="เวลา 11:30 - 13:20 น."
@@ -95,12 +96,12 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_badge_rounded"
                 android:gravity="center"
-                android:minWidth="80dp"
+                android:minWidth="82dp"
                 android:orientation="vertical"
                 android:paddingLeft="11dp"
                 android:paddingRight="11dp"
-                android:paddingTop="7dp"
-                android:paddingBottom="7dp">
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp">
 
                 <TextView
                     android:id="@+id/tv_hero_room_label"
@@ -118,7 +119,7 @@
                     android:layout_marginTop="1dp"
                     android:text="SKB502"
                     android:textColor="#F5D08A"
-                    android:textSize="16sp"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -127,7 +128,7 @@
             android:id="@+id/tv_progress_bar_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="5dp"
             android:maxLines="1"
             android:text="▰▰▰▰▱▱▱▱▱▱  40%"
             android:textColor="#F5D08A"
@@ -135,7 +136,7 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- ==================== MODE B: 2 CLASSES (HERO LEFT, COMPACT RIGHT) ==================== -->
+    <!-- ==================== MODE B: 2 CLASSES (FULL HEIGHT, BALANCED LARGE SPLIT) ==================== -->
     <LinearLayout
         android:id="@+id/layout_mode_split"
         android:layout_width="match_parent"
@@ -148,8 +149,9 @@
         <!-- Left Column: Hero Current/Next Class -->
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1.55"
+            android:layout_height="match_parent"
+            android:layout_weight="1.35"
+            android:gravity="center_vertical"
             android:paddingEnd="8dp"
             android:orientation="vertical">
 
@@ -157,9 +159,9 @@
                 android:id="@+id/tv_split_left_tag"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="คาบถัดไป"
+                android:text="กำลังเรียน"
                 android:textColor="#F5D08A"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -171,7 +173,7 @@
                 android:maxLines="2"
                 android:text="CDM2102 ความคิดสร้างสรรค์"
                 android:textColor="#FFFFFF"
-                android:textSize="18sp"
+                android:textSize="20sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -182,15 +184,16 @@
                 android:maxLines="1"
                 android:text="BPB305 • 09:30-11:20 น."
                 android:textColor="#E5E5EA"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Right Column: Compact Upcoming / Tomorrow -->
+        <!-- Right Column: Proportional Upcoming / Tomorrow -->
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="0.85"
+            android:layout_height="match_parent"
+            android:layout_weight="1.0"
+            android:gravity="center_vertical"
             android:paddingStart="6dp"
             android:orientation="vertical">
 
@@ -200,19 +203,19 @@
                 android:layout_height="wrap_content"
                 android:text="พรุ่งนี้"
                 android:textColor="#D1D1D6"
-                android:textSize="10sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_split_right_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
+                android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="2"
                 android:text="CDM4213 การสื่อสารฯ"
                 android:textColor="#E5E5EA"
-                android:textSize="11sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -223,28 +226,27 @@
                 android:maxLines="1"
                 android:text="SKB501 • 11:30"
                 android:textColor="#D1D1D6"
-                android:textSize="10sp" />
+                android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- ==================== MODE C: 3+ CLASSES (DYNAMIC SPOTLIGHT & ALIGNED DOTS) ==================== -->
+    <!-- ==================== MODE C: 3+ CLASSES (FULL VERTICAL FILL & LARGE SPOTLIGHT) ==================== -->
     <LinearLayout
         android:id="@+id/layout_mode_agenda"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:gravity="center_vertical"
         android:orientation="vertical"
         android:visibility="gone">
 
-        <!-- Row 1 -->
+        <!-- Row 1 (Equal vertical weight to eliminate top/bottom gap) -->
         <LinearLayout
             android:id="@+id/row_agenda_1"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingBottom="3dp">
+            android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/tv_agenda_1_title"
@@ -256,7 +258,7 @@
                 android:paddingEnd="6dp"
                 android:text="● CDM2403 การสื่อสารเพื่อจัดการฯ"
                 android:textColor="#F5D08A"
-                android:textSize="15sp"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -267,7 +269,7 @@
                 android:maxLines="1"
                 android:text="VPB301"
                 android:textColor="#F5D08A"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -277,18 +279,18 @@
                 android:gravity="center"
                 android:text="•"
                 android:textColor="#F5D08A"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_agenda_1_time"
-                android:layout_width="76dp"
+                android:layout_width="82dp"
                 android:layout_height="wrap_content"
                 android:gravity="start"
                 android:maxLines="1"
                 android:text="09:30-11:20"
                 android:textColor="#F5D08A"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -296,10 +298,10 @@
         <LinearLayout
             android:id="@+id/row_agenda_2"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1.15"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingBottom="3dp">
+            android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/tv_agenda_2_title"
@@ -311,7 +313,7 @@
                 android:paddingEnd="6dp"
                 android:text="○ CDM2104 จริยธรรมนิเทศศาสตร์ฯ"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -322,7 +324,7 @@
                 android:maxLines="1"
                 android:text="VPB201"
                 android:textColor="#E5E5EA"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/tv_agenda_2_dot"
@@ -331,24 +333,25 @@
                 android:gravity="center"
                 android:text="•"
                 android:textColor="#E5E5EA"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/tv_agenda_2_time"
-                android:layout_width="76dp"
+                android:layout_width="82dp"
                 android:layout_height="wrap_content"
                 android:gravity="start"
                 android:maxLines="1"
                 android:text="11:30-13:20"
                 android:textColor="#E5E5EA"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
         </LinearLayout>
 
         <!-- Row 3 -->
         <LinearLayout
             android:id="@+id/row_agenda_3"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -362,7 +365,7 @@
                 android:paddingEnd="6dp"
                 android:text="○ CDM2204 หลักการข่าวดิจิทัล"
                 android:textColor="#FFFFFF"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/tv_agenda_3_room"
@@ -372,7 +375,7 @@
                 android:maxLines="1"
                 android:text="SKB503"
                 android:textColor="#D1D1D6"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/tv_agenda_3_dot"
@@ -381,24 +384,25 @@
                 android:gravity="center"
                 android:text="•"
                 android:textColor="#D1D1D6"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/tv_agenda_3_time"
-                android:layout_width="76dp"
+                android:layout_width="82dp"
                 android:layout_height="wrap_content"
                 android:gravity="start"
                 android:maxLines="1"
                 android:text="13:30-15:20"
                 android:textColor="#D1D1D6"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Compact Footer Row -->
+    <!-- Ultra-Compact Footer Row -->
     <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:paddingTop="2dp">
 
         <TextView
             android:id="@+id/tv_time_range"

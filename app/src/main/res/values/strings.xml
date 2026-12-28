@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">คาบนี้</string>
+    <string name="widget_name_4x2">คาบนี้ (4x2 ละเอียด)</string>
+    <string name="widget_name_4x1">คาบนี้ (4x1 กะทัดรัด)</string>
+    <string name="widget_description_4x2">วิดเจ็ตคาบเรียนสไตล์ Samsung One UI ปรับเลย์เอาต์อัตโนมัติตามจำนวนคาบเรียน</string>
+    <string name="widget_description_4x1">วิดเจ็ตแถวเดียวขนาดกะทัดรัด แสดงวิชาถัดไปและเวลานับถอยหลัง</string>
+</resources>

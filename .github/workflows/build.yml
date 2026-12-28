@@ -1,4 +1,4 @@
-name: Build & Release Schedule Widget APK
+name: Build & Release NowClass APK
 
 on:
   push:
@@ -37,26 +37,36 @@ jobs:
       - name: Publish GitHub Release (Direct APK)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.4
-          name: ตารางเรียน Schedule Widget v5.4
+          tag_name: v5.5
+          name: คาบนี้ NowClass v5.5
           body: |
-            ### ใหม่ใน v5.4
-            - ปรับเลย์เอาต์วิดเจ็ต 4x2 โหมด 3 คาบขึ้นไป: ขยายขนาดฟอนต์คาบที่กำลังเรียน/คาบถัดไปให้ใหญ่เด่นที่สุด และเลื่อนตำแหน่งโฟกัสตามช่วงเวลาจริง (คาบแรกเด่นบนสุด, คาบกลางและคาบสุดท้ายเด่นตรงกลาง)
-            - ปรับวิดเจ็ต 4x2 โหมด 2 คาบ และลดช่องว่างขอบบน–ล่าง: ขยายคอลัมน์ซ้าย (คาบถัดไป) ให้เด่นชัดเจนยิ่งขึ้น
-            - ปรับปรุง UX การแก้ไขและลบรายวิชา: แสดง Pop-up ยืนยันการลบกลางหน้าจอ และกดบันทึกบนแถบลอยด้านล่างเพื่ออัปเดตวิดเจ็ตได้ทันทีในคลิกเดียว
+            ### ใหม่ใน v5.5 (คาบนี้ • NowClass)
+            - **รีแบรนด์ชื่อแอปใหม่:** เปลี่ยนชื่อแอปเป็น **คาบนี้ (NowClass)** ทั้งบนหน้าจอโฮม วิดเจ็ต และหัวข้อในแอป
+            - **หน้าตั้งค่าเต็มรูปแบบ (Settings):**
+              - สลับภาษาของแอปและวิดเจ็ตระหว่าง **ภาษาไทย** และ **English** ได้ทันที
+              - ปรับเปลี่ยน **สีธีมหลักของแอป** (ฟ้า One UI, ทองอำพัน, ม่วงไวโอเล็ต, เขียวมรกต, ชมพูโรส)
+              - ระบบ **สำรองและกู้คืนตารางเรียน (Import / Export .json)** สำหรับบันทึกไฟล์เก็บไว้หรือแชร์ต่อ
+              - ตั้งค่าการตรวจหาอัปเดตอัตโนมัติแบบ **เฉพาะ Wi-Fi**
+            - **แก้ Layout วิดเจ็ต 4x2 โหมด 2 คาบ และ 3 คาบขึ้นไป:** ลดช่องว่างบน–ล่างออกจนหมด ขยายตัวอักษรคาบโฟกัสให้ใหญ่เต็มพื้นที่ และปรับสัดส่วนคอลัมน์ซ้าย–ขวาของโหมด 2 คาบให้สมดุลยิ่งขึ้น
+            - **ปรับ UX ตอนตารางเรียนว่าง:** แสดงการ์ดแนะนำพร้อมปุ่มลัด **+ เพิ่มคาบเรียน** และ **นำเข้าไฟล์ (Import)** ทันที
 
             ### วิธีติดตั้งและอัปเดต
-            1. กดดาวน์โหลดไฟล์ **`ScheduleWidget-v5.4-debug.apk`** ด้านล่างนี้ลงมือถือ Android
+            1. กดดาวน์โหลดไฟล์ **`NowClass-v5.5-debug.apk`** ด้านล่างนี้ลงมือถือ Android
             2. แตะเปิดไฟล์ที่ดาวน์โหลดเพื่อกด **ติดตั้ง (Install)** หรือ **อัปเดต (Update)** ทับเวอร์ชันเดิมได้ทันที
 
             ---
 
-            ### What's New in v5.4
-            - Upgraded 4x2 Widget (3+ Classes mode): Enlarged the active/upcoming class font size and dynamically positioned the spotlight row based on time progression (top row for the 1st class, center spotlight for subsequent and final classes).
-            - Upgraded 4x2 Widget (2 Classes mode) & tightened header/footer padding: Expanded the left primary column for better readability.
-            - Streamlined Edit/Delete UX: Centered the delete confirmation dialog and made the floating "Save & Update Widget" button apply changes immediately in a single tap.
+            ### What's New in v5.5 (NowClass)
+            - **Rebranded to คาบนี้ (NowClass):** Updated app name, widget labels, and main header to **คาบนี้ (NowClass)**.
+            - **Full Settings Page:**
+              - Instant **Thai / English** language switcher for both the app UI and home screen widgets.
+              - Customizable **App Accent Color** (One UI Blue, Warm Amber, Royal Purple, Emerald Mint, Rose Pink).
+              - **Import / Export (.json)** schedule backup and restore.
+              - Configurable **Wi-Fi Only** automatic update check.
+            - **4x2 Widget Layout Upgrade (2-Class & 3+ Class modes):** Eliminated excess top/bottom vertical padding, enlarged active class typography to fill the widget height, and balanced the 2-class split column ratio.
+            - **Improved Empty Schedule UX:** Added direct quick-action buttons to **+ Add Class** or **Import File** when no classes exist.
 
             ### Installation & Update
-            1. Download **`ScheduleWidget-v5.4-debug.apk`** from the **Assets** section below.
+            1. Download **`NowClass-v5.5-debug.apk`** from the **Assets** section below.
             2. Open the downloaded file on your Android device and tap **Install** (or **Update** over your existing version).
           files: app/build/outputs/apk/debug/*.apk
