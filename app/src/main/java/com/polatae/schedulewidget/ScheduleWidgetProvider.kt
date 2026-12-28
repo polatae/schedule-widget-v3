@@ -11,47 +11,9 @@ import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
 
-data class ClassItem(
-    val code: String,
-    val name: String,
-    val room: String,
-    val startHour: Int,
-    val startMin: Int,
-    val endHour: Int,
-    val endMin: Int
-) {
-    fun startMinutes(): Int = startHour * 60 + startMin
-    fun endMinutes(): Int = endHour * 60 + endMin
-    fun timeRangeStr(): String = String.format("%02d:%02d - %02d:%02d น.", startHour, startMin, endHour, endMin)
-    fun shortRangeStr(): String = String.format("%02d:%02d-%02d:%02d", startHour, startMin, endHour, endMin)
-    fun startStr(): String = String.format("%02d:%02d น.", startHour, startMin)
-    fun shortStartStr(): String = String.format("%02d:%02d", startHour, startMin)
-}
-
 open class ScheduleWidgetProvider : AppWidgetProvider() {
 
     companion object {
-        val scheduleMap: Map<Int, List<ClassItem>> = mapOf(
-            Calendar.SUNDAY to emptyList(),
-            Calendar.MONDAY to listOf(
-                ClassItem("CDM4215", "สื่อกับผู้มีชื่อเสียง", "SKB502", 11, 30, 13, 20)
-            ),
-            Calendar.TUESDAY to listOf(
-                ClassItem("CDM2403", "การสื่อสารเพื่อจัดการความสัมพันธ์", "VPB301", 9, 30, 11, 20),
-                ClassItem("CDM2104", "จริยธรรมนิเทศศาสตร์และสื่อดิจิทัล", "VPB201", 11, 30, 13, 20),
-                ClassItem("CDM2204", "หลักการข่าวดิจิทัล", "SKB503", 13, 30, 15, 20)
-            ),
-            Calendar.WEDNESDAY to listOf(
-                ClassItem("CDM2102", "ความคิดสร้างสรรค์และการเล่าเรื่อง", "BPB305", 9, 30, 11, 20),
-                ClassItem("CDM4213", "การสื่อสารในภาวะวิกฤติ", "SKB501", 11, 30, 13, 20)
-            ),
-            Calendar.THURSDAY to listOf(
-                ClassItem("CDM2402", "นวัตกรรมการสื่อประชาสัมพันธ์", "SKB503", 11, 30, 13, 20)
-            ),
-            Calendar.FRIDAY to emptyList(),
-            Calendar.SATURDAY to emptyList()
-        )
-
         val thaiDays = mapOf(
             Calendar.SUNDAY to "วันอาทิตย์",
             Calendar.MONDAY to "วันจันทร์",
@@ -81,11 +43,11 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
             return "$bar  $clamped%"
         }
 
-        fun findNextSchoolDay(dayOfWeek: Int): Pair<Int, List<ClassItem>>? {
+        fun findNextSchoolDay(context: Context, dayOfWeek: Int): Pair<Int, List<ClassItem>>? {
             for (i in 1..7) {
                 val checkDay = ((dayOfWeek - 1 + i) % 7) + 1
-                val list = scheduleMap[checkDay]
-                if (!list.isNullOrEmpty()) {
+                val list = ScheduleRepository.getClassesForDay(context, checkDay)
+                if (list.isNotEmpty()) {
                     return Pair(i, list)
                 }
             }
@@ -113,10 +75,11 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
         ) {
             val views = RemoteViews(context.packageName, layoutResId)
             val theme = ThemeHelper.resolveColors(context)
+            val termLabel = ScheduleRepository.getTermLabel(context)
             val now = Calendar.getInstance()
             val dayOfWeek = now.get(Calendar.DAY_OF_WEEK)
             val currentMins = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
-            val todayClasses = scheduleMap[dayOfWeek] ?: emptyList()
+            val todayClasses = ScheduleRepository.getClassesForDay(context, dayOfWeek)
 
             views.setInt(R.id.widget_root, "setBackgroundColor", theme.bgColor)
 
@@ -157,7 +120,7 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                 } else {
                     val badgeText = if (todayClasses.isNotEmpty()) "หมดคาบแล้ว" else "วันหยุด"
                     views.setTextViewText(R.id.tv_status_badge, badgeText)
-                    val nextDayPair = findNextSchoolDay(dayOfWeek)
+                    val nextDayPair = findNextSchoolDay(context, dayOfWeek)
                     if (nextDayPair != null) {
                         val (daysAhead, nextList) = nextDayPair
                         val firstCls = nextList[0]
@@ -165,6 +128,9 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                         val prefix = if (daysAhead == 1) "พรุ่งนี้" else thaiDays[targetDay]
                         views.setTextViewText(R.id.tv_subject_title, "$prefix: ${firstCls.code} ${firstCls.name}")
                         views.setTextViewText(R.id.tv_room_info, "${firstCls.room} • เริ่ม ${firstCls.startStr()}")
+                    } else {
+                        views.setTextViewText(R.id.tv_subject_title, "ยังไม่มีรายวิชาในตาราง")
+                        views.setTextViewText(R.id.tv_room_info, "แตะเพื่อเพิ่มรายวิชา")
                     }
                     views.setTextViewText(R.id.tv_countdown_text, "พักผ่อน")
                     views.setTextColor(R.id.tv_countdown_text, theme.mutedTextColor)
@@ -179,7 +145,7 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                     val cls = todayClasses[activeIndex]
                     val minsLeft = cls.endMinutes() - currentMins
                     views.setTextViewText(R.id.tv_day_label, "${thaiDays[dayOfWeek]} • คาบที่ ${activeIndex + 1}/${todayClasses.size}")
-                    views.setTextViewText(R.id.tv_time_range, "ภาค 2/2569")
+                    views.setTextViewText(R.id.tv_time_range, termLabel)
                     views.setTextViewText(R.id.tv_status_badge, "กำลังเรียน")
                     views.setTextColor(R.id.tv_status_badge, theme.accentColor)
                     views.setTextViewText(R.id.tv_countdown_text, "${formatDuration(minsLeft, false)} หมดเวลา")
@@ -188,7 +154,7 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                     val cls = todayClasses[nextIndex]
                     val minsUntil = cls.startMinutes() - currentMins
                     views.setTextViewText(R.id.tv_day_label, "${thaiDays[dayOfWeek]} • ${todayClasses.size} คาบ")
-                    views.setTextViewText(R.id.tv_time_range, "ภาค 2/2569")
+                    views.setTextViewText(R.id.tv_time_range, termLabel)
                     views.setTextViewText(R.id.tv_status_badge, if (nextIndex > 0) "พักเปลี่ยนคาบ" else "คาบต่อไป")
                     views.setTextViewText(R.id.tv_countdown_text, "${formatDuration(minsUntil, false)} เริ่มเรียน")
                     views.setTextColor(R.id.tv_countdown_text, theme.accentColor)
@@ -196,9 +162,9 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                     val badgeText = if (todayClasses.isNotEmpty()) "หมดคาบแล้ว" else "วันหยุด"
                     views.setTextViewText(R.id.tv_day_label, thaiDays[dayOfWeek])
                     views.setTextViewText(R.id.tv_status_badge, badgeText)
-                    val nextDayPair = findNextSchoolDay(dayOfWeek)
+                    val nextDayPair = findNextSchoolDay(context, dayOfWeek)
                     val totalNext = nextDayPair?.second?.size ?: 0
-                    views.setTextViewText(R.id.tv_time_range, if (totalNext > 0) "วันถัดไป $totalNext คาบ" else "ภาค 2/2569")
+                    views.setTextViewText(R.id.tv_time_range, if (totalNext > 0) "วันถัดไป $totalNext คาบ" else termLabel)
                     views.setTextViewText(R.id.tv_countdown_text, "ไม่มีเรียนแล้ว")
                     views.setTextColor(R.id.tv_countdown_text, theme.mutedTextColor)
                 }
@@ -214,7 +180,15 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                     val timeIds = listOf(R.id.tv_agenda_1_time, R.id.tv_agenda_2_time, R.id.tv_agenda_3_time)
                     val focusIdx = if (activeIndex != -1) activeIndex else nextIndex
 
-                    for (idx in 0 until 3) {
+                    // If more than 3 classes, window around focusIdx
+                    val startIdx = if (todayClasses.size > 3 && focusIdx > 1) {
+                        (focusIdx - 1).coerceAtMost(todayClasses.size - 3)
+                    } else {
+                        0
+                    }
+
+                    for (row in 0 until 3) {
+                        val idx = startIdx + row
                         val item = todayClasses[idx]
                         val isPast = currentMins >= item.endMinutes()
                         val isFocus = (idx == focusIdx)
@@ -223,21 +197,21 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                             isPast -> "✓"
                             else -> "○"
                         }
-                        views.setTextViewText(titleIds[idx], "$marker ${item.code} ${item.name}")
-                        views.setTextViewText(timeIds[idx], "${item.room} • ${item.shortStartStr()}")
+                        views.setTextViewText(titleIds[row], "$marker ${item.code} ${item.name}")
+                        views.setTextViewText(timeIds[row], "${item.room} • ${item.shortStartStr()}")
 
                         when {
                             isFocus -> {
-                                views.setTextColor(titleIds[idx], theme.accentColor)
-                                views.setTextColor(timeIds[idx], theme.accentColor)
+                                views.setTextColor(titleIds[row], theme.accentColor)
+                                views.setTextColor(timeIds[row], theme.accentColor)
                             }
                             isPast -> {
-                                views.setTextColor(titleIds[idx], theme.mutedTextColor)
-                                views.setTextColor(timeIds[idx], theme.mutedTextColor)
+                                views.setTextColor(titleIds[row], theme.mutedTextColor)
+                                views.setTextColor(timeIds[row], theme.mutedTextColor)
                             }
                             else -> {
-                                views.setTextColor(titleIds[idx], theme.titleColor)
-                                views.setTextColor(timeIds[idx], theme.subTextColor)
+                                views.setTextColor(titleIds[row], theme.titleColor)
+                                views.setTextColor(timeIds[row], theme.subTextColor)
                             }
                         }
                     }
@@ -262,7 +236,7 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.tv_split_right_title, "${rightCls.code} ${rightCls.name}")
                         views.setTextViewText(R.id.tv_split_right_sub, "${rightCls.room} • ${rightCls.shortStartStr()} น.")
                     } else {
-                        val nextDayPair = findNextSchoolDay(dayOfWeek)
+                        val nextDayPair = findNextSchoolDay(context, dayOfWeek)
                         if (nextDayPair != null) {
                             val (daysAhead, nextList) = nextDayPair
                             val firstNext = nextList[0]
@@ -310,7 +284,7 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                             }
                         }
                     } else {
-                        val nextDayPair = findNextSchoolDay(dayOfWeek)
+                        val nextDayPair = findNextSchoolDay(context, dayOfWeek)
                         if (nextDayPair != null) {
                             val (daysAhead, nextList) = nextDayPair
                             val firstCls = nextList[0]
@@ -321,6 +295,13 @@ open class ScheduleWidgetProvider : AppWidgetProvider() {
                             views.setTextViewText(R.id.tv_hero_room_label, if (daysAhead == 1) "พรุ่งนี้" else "ห้องเรียน")
                             views.setTextViewText(R.id.tv_hero_room_code, firstCls.room)
                             views.setTextViewText(R.id.tv_progress_bar_text, "พักผ่อนตามอัธยาศัย")
+                            views.setTextColor(R.id.tv_progress_bar_text, theme.mutedTextColor)
+                        } else {
+                            views.setTextViewText(R.id.tv_subject_title, "ยังไม่มีรายวิชาในตาราง")
+                            views.setTextViewText(R.id.tv_room_info, "แตะวิดเจ็ตเพื่อเพิ่มวิชา")
+                            views.setTextViewText(R.id.tv_hero_room_label, "สถานะ")
+                            views.setTextViewText(R.id.tv_hero_room_code, "ว่าง")
+                            views.setTextViewText(R.id.tv_progress_bar_text, "พร้อมจัดตารางเทอมใหม่")
                             views.setTextColor(R.id.tv_progress_bar_text, theme.mutedTextColor)
                         }
                     }
