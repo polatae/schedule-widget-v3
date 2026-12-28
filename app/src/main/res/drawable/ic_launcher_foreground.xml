@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Calendar Card Body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,36 C32,32.69 34.69,30 38,30 L70,30 C73.31,30 76,32.69 76,36 L76,72 C76,75.31 73.31,78 70,78 L38,78 C34.69,78 32,75.31 32,72 Z" />
+
+    <!-- Top Calendar Header Strip -->
+    <path
+        android:fillColor="#93C5FD"
+        android:pathData="M32,36 C32,32.69 34.69,30 38,30 L70,30 C73.31,30 76,32.69 76,36 L76,44 L32,44 Z" />
+
+    <!-- Calendar Binder Rings -->
+    <path
+        android:fillColor="#F5D08A"
+        android:pathData="M42,26 C43.66,26 45,27.34 45,29 L45,35 C45,36.66 43.66,38 42,38 C40.34,38 39,36.66 39,35 L39,29 C39,27.34 40.34,26 42,26 Z" />
+    <path
+        android:fillColor="#F5D08A"
+        android:pathData="M66,26 C67.66,26 69,27.34 69,29 L69,35 C69,36.66 67.66,38 66,38 C64.34,38 63,36.66 63,35 L63,29 C63,27.34 64.34,26 66,26 Z" />
+
+    <!-- Schedule Rows inside Card -->
+    <path
+        android:fillColor="#2B7DE9"
+        android:pathData="M39,51 L69,51 C70.1,51 71,51.9 71,53 C71,54.1 70.1,55 69,55 L39,55 C37.9,55 37,54.1 37,53 C37,51.9 37.9,51 39,51 Z" />
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M39,60 L61,60 C62.1,60 63,60.9 63,62 C63,63.1 62.1,64 61,64 L39,64 C37.9,64 37,63.1 37,62 C37,60.9 37.9,60 39,60 Z" />
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M39,69 L54,69 C55.1,69 56,69.9 56,71 C56,72.1 55.1,73 54,73 L39,73 C37.9,73 37,72.1 37,71 C37,69.9 37.9,69 39,69 Z" />
+</vector>

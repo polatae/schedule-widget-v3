@@ -34,7 +34,6 @@ class MainActivity : Activity() {
     private var currentOpacity = "solid"
     private var activeTab = "theme"
 
-    // Staged (Draft) schedule state
     private var draftClasses: MutableList<ClassItem> = mutableListOf()
     private var draftTermLabel: String = "ภาค 2/2569"
     private var pendingChangeCount: Int = 0
@@ -57,13 +56,13 @@ class MainActivity : Activity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private fun makePillDrawable(fillColor: Int, radiusDp: Int = 21, strokeColor: Int? = null): GradientDrawable {
+    private fun makePillDrawable(fillColor: Int, radiusDp: Int = 21, strokeColor: Int? = null, strokeWidthDp: Int = 1): GradientDrawable {
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(radiusDp).toFloat()
             setColor(fillColor)
             if (strokeColor != null) {
-                setStroke(dp(1), strokeColor)
+                setStroke(dp(strokeWidthDp), strokeColor)
             }
         }
     }
@@ -127,23 +126,30 @@ class MainActivity : Activity() {
         fun updateUnsavedBanner() {
             val cardUnsaved = findViewById<LinearLayout>(R.id.card_unsaved_changes)
             val tvUnsavedTitle = findViewById<TextView>(R.id.tv_unsaved_title)
-            if (pendingChangeCount > 0) {
-                val warnBg = if (isSystemDark()) Color.parseColor("#2B2518") else Color.parseColor("#FFF8E7")
-                val warnStroke = Color.parseColor("#F5D08A")
-                val discardBg = if (isSystemDark()) Color.parseColor("#3A3A3C") else Color.parseColor("#E5E5EA")
-                val discardFg = if (isSystemDark()) Color.WHITE else Color.parseColor("#1C1C1E")
+            val tvUnsavedSub = findViewById<TextView>(R.id.tv_unsaved_sub)
+            val scrollContent = findViewById<LinearLayout>(R.id.main_scroll_content)
 
-                cardUnsaved.background = makePillDrawable(warnBg, 22, warnStroke)
+            if (pendingChangeCount > 0 && activeTab == "schedule") {
+                val isDark = isSystemDark()
+                val floatingBg = if (isDark) Color.parseColor("#F526231C") else Color.parseColor("#F7FFFBF0")
+                val warnStroke = Color.parseColor("#F5D08A")
+                val discardBg = if (isDark) Color.parseColor("#3A3A3C") else Color.parseColor("#E5E5EA")
+                val discardFg = if (isDark) Color.WHITE else Color.parseColor("#1C1C1E")
+
+                cardUnsaved.background = makePillDrawable(floatingBg, 24, warnStroke, 2)
                 tvUnsavedTitle.text = "มีการเปลี่ยนแปลงที่ยังไม่บันทึก ($pendingChangeCount รายการ)"
-                tvUnsavedTitle.setTextColor(if (isSystemDark()) Color.parseColor("#F5D08A") else Color.parseColor("#B27B16"))
+                tvUnsavedTitle.setTextColor(if (isDark) Color.parseColor("#F5D08A") else Color.parseColor("#A16A0B"))
+                tvUnsavedSub.setTextColor(if (isDark) Color.parseColor("#E5E5EA") else Color.parseColor("#3A3A3C"))
 
                 btnDiscardChanges.background = makePillDrawable(discardBg, 18)
                 btnDiscardChanges.setTextColor(discardFg)
                 btnCommitSchedule.background = makePillDrawable(Color.parseColor("#2B7DE9"), 18)
 
                 cardUnsaved.visibility = View.VISIBLE
+                scrollContent.setPadding(dp(20), dp(20), dp(20), dp(148))
             } else {
                 cardUnsaved.visibility = View.GONE
+                scrollContent.setPadding(dp(20), dp(20), dp(20), dp(28))
             }
         }
 
@@ -249,7 +255,6 @@ class MainActivity : Activity() {
                                 updateUnsavedBanner()
                                 renderScheduleList()
                                 refreshHeaderAndPreview()
-                                Toast.makeText(this@MainActivity, "พักการแก้ไขแล้ว (กดบันทึกด้านบนเพื่ออัปเดตวิดเจ็ต)", Toast.LENGTH_SHORT).show()
                             }
                         }
                     }
@@ -363,8 +368,8 @@ class MainActivity : Activity() {
             btnResetSchedule.background = makePillDrawable(inactivePillFill, 22)
 
             refreshHeaderAndPreview()
+            updateUnsavedBanner()
             if (!isThemeTab) {
-                updateUnsavedBanner()
                 renderScheduleList()
             }
         }
@@ -428,7 +433,6 @@ class MainActivity : Activity() {
                 updateUnsavedBanner()
                 renderScheduleList()
                 refreshHeaderAndPreview()
-                Toast.makeText(this, "เพิ่มรายการชั่วคราวแล้ว (กดบันทึกด้านบนเพื่ออัปเดตวิดเจ็ต)", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -472,7 +476,7 @@ class MainActivity : Activity() {
         btnResetSchedule.setOnClickListener {
             showOneUIConfirmDialog(
                 title = "รีเซ็ตเป็นตารางเริ่มต้น",
-                message = "ต้องการดึงรายวิชาภาค 2/2569 เริ่มต้นกลับมาใส่ในรายการใช่ไหม? (ต้องกดบันทึกด้านบนเพื่ออัปเดตวิดเจ็ต)",
+                message = "ต้องการดึงรายวิชาภาค 2/2569 เริ่มต้นกลับมาใส่ในรายการใช่ไหม? (ต้องกดบันทึกด้านล่างเพื่ออัปเดตวิดเจ็ต)",
                 confirmText = "ดึงค่าเริ่มต้น",
                 isDestructive = true
             ) {
@@ -965,8 +969,8 @@ class MainActivity : Activity() {
                     val json = JSONObject(body)
                     val tagName = json.optString("tag_name", "")
                     val latestVerNum = tagName.removePrefix("v").toDoubleOrNull() ?: 0.0
-                    val currentVerName = packageManager.getPackageInfo(packageName, 0).versionName ?: "5.2"
-                    val currentVerNum = currentVerName.toDoubleOrNull() ?: 5.2
+                    val currentVerName = packageManager.getPackageInfo(packageName, 0).versionName ?: "5.3"
+                    val currentVerNum = currentVerName.toDoubleOrNull() ?: 5.3
 
                     if (latestVerNum > currentVerNum) {
                         var apkDownloadUrl = json.optString("html_url", "https://github.com/polatae/schedule-widget-v3/releases/latest")
