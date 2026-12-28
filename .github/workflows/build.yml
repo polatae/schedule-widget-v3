@@ -50,4 +50,17 @@ jobs:
             ### วิธีติดตั้งและอัปเดต
             1. กดดาวน์โหลดไฟล์ **`ScheduleWidget-v5.3-debug.apk`** ด้านล่างนี้ลงมือถือ Android
             2. แตะเปิดไฟล์ที่ดาวน์โหลดเพื่อกด **ติดตั้ง (Install)** หรือ **อัปเดต (Update)** ทับเวอร์ชันเดิมได้ทันที
+
+            ---
+
+            ### What's New in v5.3
+            - Added a custom Adaptive App Icon replacing the default Android robot icon.
+            - Improved 4x2 Widget (3+ Classes mode): Added full start–end time ranges, increased font sizes, and aligned the dot separator between rooms and times across all rows.
+            - Improved 4x2 Widget (2 Classes mode): Enlarged the left column (Next/Current class) to stand out clearly from the right column.
+            - Converted the unsaved changes alert into a sticky floating bar pinned to the bottom of the screen while scrolling.
+            - Fixed right-side scrollbar padding so it sits flush against the screen edge without overlapping delete buttons.
+
+            ### Installation & Update
+            1. Download **`ScheduleWidget-v5.3-debug.apk`** from the **Assets** section below.
+            2. Open the downloaded file on your Android device and tap **Install** (or **Update** over your existing version).
           files: app/build/outputs/apk/debug/*.apk
